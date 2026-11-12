@@ -1,8 +1,12 @@
-from pathlib import Path
+import hashlib
+import io
 import json
+from pathlib import Path
+from tempfile import TemporaryFile
+from zipfile import ZipFile
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 import torch
 import torch.nn.functional as F
@@ -50,18 +54,23 @@ MODEL_CONFIG = {
     "unet": {
         "display_name": "U-Net",
         "default_encoder": "resnet50",
-        "paths": [MODELS_DIR / "unet_best.pth"],
+        "paths": [
+            MODELS_DIR / "BEST_THIS_RUN_unet_resnet50_stage4_finetune50.pth",
+            MODELS_DIR / "BEST_THIS_RUN_unet_resnet50_stage4_finetune50.zip",
+            MODELS_DIR / "unet_best.pth",
+        ],
     },
     "pspnet": {
         "display_name": "PSPNet",
         "default_encoder": "resnet50",
-        "paths": [MODELS_DIR / "best_pnet.pth"],
+        "paths": [MODELS_DIR / "pspnet_resnet50_6class.pth"],
     },
     "segformer": {
         "display_name": "SegFormer",
         "default_encoder": "MiT",
         "paths": [
-            MODELS_DIR / "segformer_best_v3",
+            MODELS_DIR / "SegFormer_B0_Full_FLAIR_Web_Integration",
+            MODELS_DIR / "SegFormer_B0_Full_FLAIR_Web_Integration.zip",
             MODELS_DIR / "best_model_segformer",
             MODELS_DIR / "segformer_best",
             MODELS_DIR / "segformer_best.pth",
@@ -99,6 +108,36 @@ def _load_checkpoint(path):
         return torch.load(path, map_location=DEVICE)
 
 
+def _load_stage4_unet(path):
+    member = "BEST_THIS_RUN_unet_resnet50_stage4_finetune50.pth"
+    expected = "ff26cad1c30a5c3571d6e0de3cdb8c30205e2bdbbac361c408848b9fa8a39d3a"
+    from contextlib import nullcontext
+    source = ZipFile(path) if path.suffix.lower() == ".zip" else nullcontext(None)
+    with source as archive, TemporaryFile() as checkpoint_file:
+        size = archive.getinfo(member).file_size if archive else path.stat().st_size
+        if size != 390818787:
+            raise ValueError("U-Net Stage 4 權重大小不符")
+        digest = hashlib.sha256()
+        with (archive.open(member) if archive else path.open("rb")) as src:
+            for chunk in iter(lambda: src.read(1024 * 1024), b""):
+                checkpoint_file.write(chunk)
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError("U-Net Stage 4 權重 SHA-256 不符")
+        checkpoint_file.seek(0)
+        # This exact training checkpoint contains a NumPy confusion matrix.
+        # Only deserialize after verifying the complete, pinned byte stream.
+        payload = torch.load(checkpoint_file, map_location="cpu", weights_only=False)
+    return {
+        "model_state_dict": payload["model_state_dict"],
+        "encoder": "resnet50",
+        "class_names": [row["class"] for row in payload["class_metrics"]],
+        "best_miou": payload["best_val_miou"],
+        "epoch": payload["epoch"],
+        "checkpoint_sha256": expected,
+    }
+
+
 def _build_smp_model(model_name, encoder, num_classes):
     if model_name == "deeplabv3plus":
         return smp.DeepLabV3Plus(
@@ -124,77 +163,7 @@ def _build_smp_model(model_name, encoder, num_classes):
     raise ValueError(f"未知 SMP 模型：{model_name}")
 
 
-def _load_segformer_v3(model_path):
-    """Load the teammate's six-class SegFormer-B0 v3 checkpoint strictly.
-
-    v3 uses Transformers 5.x stage naming and a manually defined
-    resize-with-aspect / centered black-pad pipeline.
-    """
-    from transformers import SegformerConfig, SegformerForSemanticSegmentation
-
-    info_path = model_path / "deployment_info.json"
-    checkpoint_path = model_path / "segformer_best_v3.pth"
-    if not info_path.is_file() or not checkpoint_path.is_file():
-        raise FileNotFoundError(
-            "SegFormer v3 需要 config.json、deployment_info.json 和 "
-            "segformer_best_v3.pth，請勿混用舊 11 類 model.safetensors。"
-        )
-
-    info = json.loads(info_path.read_text(encoding="utf-8"))
-    expected_labels = [
-        "Bare Soil", "Other Non-Vegetation", "Herbaceous Vegetation",
-        "Brushwood", "Trees", "Cultivated Vegetation",
-    ]
-    if (info.get("model_name") != "SegFormer-B0"
-            or info.get("num_classes") != NUM_CLASSES
-            or info.get("class_names") != expected_labels
-            or info.get("vegetation_class_ids") != VEGETATION_CLASS_IDS
-            or info.get("input_size") != 512
-            or info.get("resize_method") != "keep_aspect_ratio"
-            or info.get("padding") != "center_black"):
-        raise ValueError("SegFormer v3 部署設定與網站約定的六類或前處理不一致")
-
-    config = SegformerConfig.from_pretrained(str(model_path), local_files_only=True)
-    if (int(config.num_labels) != NUM_CLASSES or
-            [config.id2label.get(i) for i in range(NUM_CLASSES)] != expected_labels):
-        raise ValueError("SegFormer v3 config.json 的類別數量或順序與權重不相容")
-
-    model = SegformerForSemanticSegmentation(config)
-    try:
-        state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
-        if not isinstance(state, dict):
-            raise ValueError("權重不是 state_dict")
-        model.load_state_dict(state, strict=True)
-    except (RuntimeError, ValueError, KeyError) as exc:
-        raise ValueError(
-            "SegFormer v3 無法以 strict=True 載入六類權重；請核對 transformers 版本"
-            "（組員環境為 5.22.0）與 segformer_best_v3.pth。"
-            f" 原始錯誤：{exc}"
-        ) from exc
-
-    mean = np.asarray(info["mean"], dtype=np.float32)
-    std = np.asarray(info["std"], dtype=np.float32)
-    if mean.shape != (3,) or std.shape != (3,) or np.any(std <= 0):
-        raise ValueError("SegFormer v3 的 mean/std 不合法")
-    _PROCESSORS["segformer"] = {
-        "mode": "teammate_v3", "size": 512, "mean": mean, "std": std,
-    }
-    _MODEL_META["segformer"] = {
-        "encoder": "SegFormer-B0 v3",
-        "num_classes": NUM_CLASSES,
-        "image_size": 512,
-        "best_miou": None,
-        "checkpoint_path": str(checkpoint_path),
-        "id2label": {i: name for i, name in enumerate(expected_labels)},
-    }
-    model.to(DEVICE)
-    model.eval()
-    return model
-
-
 def _load_segformer(model_path):
-    if (model_path / "segformer_best_v3.pth").is_file():
-        return _load_segformer_v3(model_path)
     try:
         from transformers import (
             SegformerForSemanticSegmentation,
@@ -205,6 +174,34 @@ def _load_segformer(model_path):
             "SegFormer 需要 transformers，請執行 "
             "python -m pip install -r requirements.txt"
         ) from exc
+
+    if model_path.suffix.lower() == ".zip" or (model_path / "model/best.pt").is_file():
+        from transformers import SegformerConfig
+
+        prefix = "SegFormer_B0_Full_FLAIR_Web_Integration/"
+        if model_path.is_dir():
+            config = json.loads((model_path / "config.json").read_text(encoding="utf-8-sig"))
+            raw = (model_path / "model/best.pt").read_bytes()
+        else:
+            with ZipFile(model_path) as archive:
+                config = json.loads(archive.read(prefix + "config.json"))
+                raw = archive.read(prefix + "model/best.pt")
+        checksum = hashlib.sha256(raw).hexdigest()
+        if checksum != "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25":
+            raise ValueError("SegFormer Full FLAIR 權重校驗失敗")
+        checkpoint = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
+        model = SegformerForSemanticSegmentation(SegformerConfig.from_dict(config["huggingface_config"]))
+        model.load_state_dict(checkpoint["model"], strict=True)
+        model.to(DEVICE).eval()
+        _MODEL_META["segformer"] = {
+            "encoder": "MiT-B0", "num_classes": NUM_CLASSES, "image_size": 512,
+            "epoch": checkpoint["epoch"], "best_miou": float(checkpoint["best_mIoU"]),
+            "checkpoint_path": str(model_path), "checkpoint_sha256": checksum,
+            "preprocessing": "Full FLAIR RGB / 512 px windows / 256 px stride",
+            "id2label": {int(i): name for i, name in model.config.id2label.items()},
+        }
+        _PROCESSORS["segformer"] = None
+        return model
 
     if not model_path.is_dir():
         raise ValueError(
@@ -233,22 +230,10 @@ def _load_segformer(model_path):
         str(model_path),
         local_files_only=True,
     )
-    try:
-        model = SegformerForSemanticSegmentation.from_pretrained(
-            str(model_path),
-            local_files_only=True,
-            # Never silently reinitialize an incompatible 6-class head.
-            ignore_mismatched_sizes=False,
-        )
-    except (RuntimeError, ValueError, OSError) as exc:
-        raise ValueError(
-            "SegFormer 權重與 config.json 的形狀不一致，無法安全載入。"
-            "請先執行 python training/diagnose_segformer.py "
-            "檢查 config 的 num_labels、hidden_sizes 和 classifier 權重。"
-            "不能直接設定 ignore_mismatched_sizes=True，"
-            "否則不相容的分類層可能被隨機初始化。"
-            f"\n模型資料夾：{model_path}\n原始錯誤：{exc}"
-        ) from exc
+    model = SegformerForSemanticSegmentation.from_pretrained(
+        str(model_path),
+        local_files_only=True,
+    )
 
     if int(model.config.num_labels) != NUM_CLASSES:
         raise ValueError(
@@ -332,7 +317,8 @@ def load_model(model_name):
         _MODEL_MTIMES[model_name] = mtime
         return model
 
-    checkpoint = _load_checkpoint(model_path)
+    stage4_unet = model_name == "unet" and (model_path.suffix.lower() == ".zip" or model_path.name == "BEST_THIS_RUN_unet_resnet50_stage4_finetune50.pth")
+    checkpoint = _load_stage4_unet(model_path) if stage4_unet else _load_checkpoint(model_path)
     config = MODEL_CONFIG[model_name]
 
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
@@ -385,69 +371,58 @@ def load_model(model_name):
         "checkpoint_path": str(model_path),
         "id2label": {i: name for i, name in enumerate(class_names)},
     }
+    if stage4_unet:
+        _MODEL_META[model_name].update(
+            epoch=checkpoint["epoch"],
+            checkpoint_sha256=checkpoint["checkpoint_sha256"],
+            preprocessing="RGB / ImageNet / 512 px windows / 256 px stride",
+        )
     return model
 
 
-def _prepare_tensor(rgb, image_size):
+def _prepare_tensor(rgb, image_size, normalize=True):
     image = Image.fromarray(rgb).resize(
         (image_size, image_size),
         Image.Resampling.BILINEAR,
     )
     array = np.asarray(image, dtype=np.float32) / 255.0
     tensor = torch.from_numpy(array).permute(2, 0, 1).unsqueeze(0)
-    mean = torch.tensor(
-        [0.485, 0.456, 0.406],
-        dtype=tensor.dtype,
-    ).view(1, 3, 1, 1)
-    std = torch.tensor(
-        [0.229, 0.224, 0.225],
-        dtype=tensor.dtype,
-    ).view(1, 3, 1, 1)
-    return ((tensor - mean) / std).to(DEVICE)
+
+    if normalize:
+        mean = torch.tensor(
+            [0.485, 0.456, 0.406],
+            dtype=tensor.dtype,
+        ).view(1, 3, 1, 1)
+        std = torch.tensor(
+            [0.229, 0.224, 0.225],
+            dtype=tensor.dtype,
+        ).view(1, 3, 1, 1)
+        tensor = (tensor - mean) / std
+
+    return tensor.to(DEVICE)
 
 
 def _predict_segformer(rgb):
     model = load_model("segformer")
     processor = _PROCESSORS["segformer"]
-    if isinstance(processor, dict) and processor.get("mode") == "teammate_v3":
-        # Match the training team's inference.py exactly: preserve aspect,
-        # black-pad to 512, normalize, remove padding, resize IDs with NEAREST.
-        h, w = rgb.shape[:2]
-        size = processor["size"]
-        scale = size / max(w, h)
-        new_w, new_h = round(w * scale), round(h * scale)
-        resized = Image.fromarray(rgb).resize(
-            (new_w, new_h), Image.Resampling.BILINEAR)
-        left, top = (size - new_w) // 2, (size - new_h) // 2
-        padded = ImageOps.expand(
-            resized,
-            (left, top, size - new_w - left, size - new_h - top),
-            fill=0,
-        )
-        array = np.asarray(padded, dtype=np.float32) / 255.0
-        array = (array - processor["mean"]) / processor["std"]
-        tensor = torch.from_numpy(
-            np.transpose(array, (2, 0, 1)).copy()
-        ).unsqueeze(0).to(DEVICE)
-        with torch.inference_mode():
-            logits = model(pixel_values=tensor).logits
-            logits = F.interpolate(
-                logits, size=(size, size), mode="bilinear",
-                align_corners=False)
-            mask_ids = logits.argmax(dim=1)[0].cpu().numpy().astype(np.uint8)
-        cropped = mask_ids[top:top + new_h, left:left + new_w]
-        restored = Image.fromarray(cropped).resize(
-            (w, h), Image.Resampling.NEAREST)
-        return np.asarray(restored, dtype=np.uint8)
-
-    inputs = processor(images=Image.fromarray(rgb), return_tensors="pt")
+    if processor is None:
+        return _predict_full_flair(rgb, model)
+    inputs = processor(
+        images=Image.fromarray(rgb),
+        return_tensors="pt",
+    )
     inputs = {k: v.to(DEVICE) for k, v in inputs.items()}
+
     with torch.inference_mode():
-        logits = model(**inputs).logits
+        outputs = model(**inputs)
         logits = F.interpolate(
-            logits, size=rgb.shape[:2], mode="bilinear",
-            align_corners=False)
+            outputs.logits,
+            size=rgb.shape[:2],
+            mode="bilinear",
+            align_corners=False,
+        )
         mask = torch.argmax(logits, dim=1)[0]
+
     return mask.cpu().numpy().astype(np.uint8)
 
 
@@ -464,6 +439,38 @@ def _tile_positions(length, tile_size, stride):
     return positions
 
 
+@torch.inference_mode()
+def _predict_full_flair(rgb, model):
+    height, width = rgb.shape[:2]
+    if height * width > 20_000_000:
+        raise ValueError("SegFormer Full FLAIR 支援最多 2,000 萬像素")
+    size, stride = 512, 256
+    sums = torch.zeros((NUM_CLASSES, height, width), dtype=torch.float32)
+    hits = torch.zeros((height, width), dtype=torch.int32)
+    mean = torch.tensor([0.485, 0.456, 0.406])[:, None, None]
+    std = torch.tensor([0.229, 0.224, 0.225])[:, None, None]
+    boxes = [(y, x) for y in _tile_positions(height, size, stride)
+            for x in _tile_positions(width, size, stride)]
+    for start in range(0, len(boxes), 4):
+        batch = boxes[start:start + 4]
+        tiles = []
+        for y, x in batch:
+            crop = rgb[y:y + size, x:x + size]
+            tile = np.zeros((size, size, 3), dtype=np.uint8)
+            tile[:crop.shape[0], :crop.shape[1]] = crop
+            tensor = torch.from_numpy(tile).permute(2, 0, 1).float().div_(255)
+            tiles.append((tensor - mean) / std)
+        with torch.autocast(device_type=DEVICE.type, enabled=False):
+            logits = model(pixel_values=torch.stack(tiles).to(DEVICE)).logits.float().cpu()
+        for i, (y, x) in enumerate(batch):
+            h, w = min(size, height - y), min(size, width - x)
+            tile = F.interpolate(logits[i:i+1], size=(size, size),
+                                 mode="bilinear", align_corners=False)[0]
+            sums[:, y:y+h, x:x+w] += tile[:, :h, :w]
+            hits[y:y+h, x:x+w] += 1
+    return sums.div_(hits).argmax(0).numpy().astype(np.uint8)
+
+
 def _make_tile_weight(tile_size):
     window = np.hanning(tile_size).astype(np.float32)
     window = np.maximum(window, 0.05)
@@ -471,7 +478,7 @@ def _make_tile_weight(tile_size):
     return weight.astype(np.float32)
 
 
-def _predict_tiled_smp(rgb, model_name):
+def _predict_tiled_smp(rgb, model_name, normalize=True):
     model = load_model(model_name)
     # Use a smaller fixed tile at native resolution to preserve tiny
     # vegetation and soil gaps, even when the checkpoint was trained with
@@ -533,6 +540,7 @@ def _predict_tiled_smp(rgb, model_name):
                 tensor = _prepare_tensor(
                     tile,
                     tile_size,
+                    normalize=normalize,
                 )
 
                 with torch.amp.autocast(
@@ -583,13 +591,69 @@ def _predict_tiled_smp(rgb, model_name):
     return mask.astype(np.uint8)
 
 
+def _dominant_class_fraction(mask):
+    counts = np.bincount(
+        mask.reshape(-1),
+        minlength=NUM_CLASSES,
+    )
+    return float(counts.max()) / max(int(mask.size), 1)
+
+
+def _predict_pspnet_with_preprocessing_fallback(rgb):
+    # This PSPNet checkpoint is a raw state_dict and does not store
+    # preprocessing metadata. Try ImageNet normalization first, then
+    # automatically retry raw [0,1] input only if the result collapses
+    # almost entirely into a single class.
+    mask_normalized = _predict_tiled_smp(
+        rgb,
+        "pspnet",
+        normalize=True,
+    )
+    normalized_dominance = _dominant_class_fraction(
+        mask_normalized
+    )
+
+    if normalized_dominance < 0.985:
+        _MODEL_META["pspnet"]["preprocessing"] = "imagenet"
+        _MODEL_META["pspnet"]["dominant_class_fraction"] = (
+            normalized_dominance
+        )
+        return mask_normalized
+
+    mask_raw = _predict_tiled_smp(
+        rgb,
+        "pspnet",
+        normalize=False,
+    )
+    raw_dominance = _dominant_class_fraction(mask_raw)
+
+    if raw_dominance + 0.02 < normalized_dominance:
+        _MODEL_META["pspnet"]["preprocessing"] = "raw_0_1"
+        _MODEL_META["pspnet"]["dominant_class_fraction"] = (
+            raw_dominance
+        )
+        return mask_raw
+
+    _MODEL_META["pspnet"]["preprocessing"] = "imagenet"
+    _MODEL_META["pspnet"]["dominant_class_fraction"] = (
+        normalized_dominance
+    )
+    return mask_normalized
+
+
 def predict_with_model(rgb, model_name):
     if model_name == "segformer":
         return _predict_segformer(rgb)
 
+    if model_name == "pspnet":
+        return _predict_pspnet_with_preprocessing_fallback(
+            rgb
+        )
+
     return _predict_tiled_smp(
         rgb,
         model_name,
+        normalize=True,
     )
 
 
@@ -723,6 +787,7 @@ def analyze_image(
         "device": str(DEVICE),
         "num_classes": NUM_CLASSES,
         "validation_miou": meta.get("best_miou"),
+        "preprocessing": meta.get("preprocessing"),
         "id2label": id2label,
         "class_stats": class_stats,
         "width": image.width,
