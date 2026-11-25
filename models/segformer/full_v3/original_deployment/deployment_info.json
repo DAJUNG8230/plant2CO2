@@ -1,0 +1,64 @@
+{
+  "model_name": "SegFormer-B0",
+  "model_version": "v3",
+  "num_classes": 6,
+  "input_size": 512,
+  "class_names": [
+    "Bare Soil",
+    "Other Non-Vegetation",
+    "Herbaceous Vegetation",
+    "Brushwood",
+    "Trees",
+    "Cultivated Vegetation"
+  ],
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "resize_method": "keep_aspect_ratio",
+  "padding": "center_black",
+  "vegetation_class_ids": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "colors": [
+    [
+      165,
+      105,
+      65
+    ],
+    [
+      128,
+      128,
+      128
+    ],
+    [
+      120,
+      210,
+      90
+    ],
+    [
+      255,
+      170,
+      50
+    ],
+    [
+      30,
+      125,
+      50
+    ],
+    [
+      230,
+      210,
+      65
+    ]
+  ]
+}

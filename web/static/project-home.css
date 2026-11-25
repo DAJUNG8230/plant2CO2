@@ -1,0 +1,25 @@
+
+.project-home{padding:30px 0 24px}
+.project-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;padding:12px 0 36px}
+.project-eyebrow{color:var(--lime);font-size:15px;font-weight:600}
+.project-intro h1{font:500 clamp(28px,3vw,46px)/1.55 var(--sans);letter-spacing:-.03em;margin:14px 0 22px}
+.project-intro>p:not(.project-eyebrow){font-size:17px;line-height:1.95;color:var(--muted);max-width:650px;margin:12px 0}
+.project-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.project-actions a{font-size:16px;text-decoration:none;padding:13px 18px;border:1px solid var(--lime)}
+.home-primary{background:var(--lime);color:white}.home-secondary{color:var(--lime)}
+.project-image{margin:0;min-width:0}
+.project-image img{width:100%;height:400px;object-fit:cover;display:block}
+.project-image figcaption{font-size:14px;line-height:1.7;color:var(--muted);margin-top:10px}
+.project-process{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:24px 0;gap:32px}
+.project-process h2{font-size:20px;margin:0 0 10px}.project-process p{font-size:16px;line-height:1.85;margin:0;color:var(--muted)}
+.project-navigation{padding-top:32px}.project-navigation>h2{font-size:26px;margin:0 0 20px}
+.project-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.project-destinations>a{display:flex;flex-direction:column;padding:24px;background:#f7f7ef;border:1px solid var(--edge);text-decoration:none;color:var(--ink);transition:border-color .2s,background .2s}
+.project-destinations>a:hover{border-color:var(--lime);background:#edf2e7}
+.project-destinations h3{font-size:21px;margin:0 0 12px}.project-destinations p{font-size:16px;line-height:1.85;color:var(--muted);margin:0 0 18px}
+.project-destinations span{margin-top:auto;color:var(--lime);font-size:16px;font-weight:600}
+.project-scope{font-size:15px;color:var(--muted);line-height:1.8;margin:24px 0 0}
+.feature-next{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 10px;padding-top:20px;border-top:1px solid var(--edge)}
+.feature-next a{font-size:16px;line-height:1.8;color:var(--lime)}
+@media(max-width:950px){.project-hero{gap:24px}.project-image img{height:340px}}
+@media(max-width:750px){.project-hero{grid-template-columns:1fr}.project-image img{height:280px}.project-process{grid-template-columns:1fr;gap:22px}.project-destinations{grid-template-columns:1fr}.project-intro h1{font-size:30px}}

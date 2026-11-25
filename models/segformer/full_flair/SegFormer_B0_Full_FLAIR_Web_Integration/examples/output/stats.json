@@ -1,0 +1,112 @@
+{
+  "inference_seconds": 1.285194700001739,
+  "timing_scope": "normalization, tiling, transfers, model forward, CPU logit merging and argmax; excludes image decoding, colorization, stats, saving and lock wait",
+  "width": 768,
+  "height": 640,
+  "total_pixels": 491520,
+  "denominator": "all_input_image_pixels",
+  "classes": [
+    {
+      "id": 0,
+      "name_en": "Bare Soil",
+      "name_zh": "裸土",
+      "color_rgb": [
+        196,
+        134,
+        66
+      ],
+      "color_hex": "#C48642",
+      "is_vegetation": false,
+      "pixel_count": 0,
+      "ratio": 0.0,
+      "percentage": 0.0
+    },
+    {
+      "id": 1,
+      "name_en": "Other Non-Vegetation",
+      "name_zh": "其他非植被",
+      "color_rgb": [
+        160,
+        160,
+        160
+      ],
+      "color_hex": "#A0A0A0",
+      "is_vegetation": false,
+      "pixel_count": 491520,
+      "ratio": 1.0,
+      "percentage": 100.0
+    },
+    {
+      "id": 2,
+      "name_en": "Herbaceous Vegetation",
+      "name_zh": "草本植被",
+      "color_rgb": [
+        0,
+        210,
+        130
+      ],
+      "color_hex": "#00D282",
+      "is_vegetation": true,
+      "pixel_count": 0,
+      "ratio": 0.0,
+      "percentage": 0.0
+    },
+    {
+      "id": 3,
+      "name_en": "Brushwood",
+      "name_zh": "灌叢",
+      "color_rgb": [
+        180,
+        100,
+        220
+      ],
+      "color_hex": "#B464DC",
+      "is_vegetation": true,
+      "pixel_count": 0,
+      "ratio": 0.0,
+      "percentage": 0.0
+    },
+    {
+      "id": 4,
+      "name_en": "Trees",
+      "name_zh": "樹木",
+      "color_rgb": [
+        20,
+        90,
+        40
+      ],
+      "color_hex": "#145A28",
+      "is_vegetation": true,
+      "pixel_count": 0,
+      "ratio": 0.0,
+      "percentage": 0.0
+    },
+    {
+      "id": 5,
+      "name_en": "Cultivated Vegetation",
+      "name_zh": "栽培植被",
+      "color_rgb": [
+        255,
+        210,
+        30
+      ],
+      "color_hex": "#FFD21E",
+      "is_vegetation": true,
+      "pixel_count": 0,
+      "ratio": 0.0,
+      "percentage": 0.0
+    }
+  ],
+  "vegetation_class_ids": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "vegetation_pixels": 0,
+  "vegetation_ratio": 0.0,
+  "vegetation_percentage": 0.0,
+  "evaluated_against_ground_truth": false,
+  "area_m2": null,
+  "carbon_estimate": null
+}

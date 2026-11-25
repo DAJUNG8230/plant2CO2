@@ -1,0 +1,112 @@
+{
+  "model_sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25",
+  "files": [
+    {
+      "path": "config.json",
+      "bytes": 4077,
+      "sha256": "b06b2e051e2b3ca8e4150bac73eb8b6f6ff934abf3d6697f4eb18fc98a6fac26"
+    },
+    {
+      "path": "examples/example_rgb.png",
+      "bytes": 3236,
+      "sha256": "87f1f8fdbb978a4adc128f269e8dde5656fb83a765cadad9bc74996110ea7852"
+    },
+    {
+      "path": "examples/output/colored_mask.png",
+      "bytes": 2887,
+      "sha256": "2d7f048ea2c8ebaaefb1764ef61431c9da0fa5f64d09c6a23d5e1eb36735da9b"
+    },
+    {
+      "path": "examples/output/mask.png",
+      "bytes": 1765,
+      "sha256": "06faca6c69be3d156cdf9da54336c01c89918f17a381b5887cae4ae6749550c3"
+    },
+    {
+      "path": "examples/output/overlay.png",
+      "bytes": 3275,
+      "sha256": "58cbf82368c4ce04148ae8336540f39306651b05e0ac727036154b33d90112b8"
+    },
+    {
+      "path": "examples/output/stats.json",
+      "bytes": 2411,
+      "sha256": "a674ea9c7a2798853ec74faeba73a33457427726ce5ad0651037a1e8ffed899f"
+    },
+    {
+      "path": "flask_example.py",
+      "bytes": 1126,
+      "sha256": "0983f3c98104e69ecffbe37c559ac4b54650dc13dbc07106fa30649d4849ed67"
+    },
+    {
+      "path": "inference.py",
+      "bytes": 12254,
+      "sha256": "e84d5fd93e93d539d3fa5d779373d51cd4a5dc35fe9415fa0770f8cc2282feea"
+    },
+    {
+      "path": "labels.json",
+      "bytes": 1879,
+      "sha256": "19284f9cd4a65bef4ad9dabc21837e56823763b05124dc8a7aa627500492c25b"
+    },
+    {
+      "path": "model/best.pt",
+      "bytes": 58873671,
+      "sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25"
+    },
+    {
+      "path": "model_info.json",
+      "bytes": 1331,
+      "sha256": "867f1760647569e7e285cb219f2ebc80a7882a94aa81a6ac88257b762f70f1bf"
+    },
+    {
+      "path": "model_loader.py",
+      "bytes": 212,
+      "sha256": "c7b0124c5eb5f6e7454d2ed70327004be0606e46e2efd8936dac78720d1e627b"
+    },
+    {
+      "path": "official_runtime/__init__.py",
+      "bytes": 54,
+      "sha256": "d24905e961b4fdd08f05d1a56e6248eb91e10fcc912cb81a15a8b46bb186b48f"
+    },
+    {
+      "path": "official_runtime/segmentation_metrics.py",
+      "bytes": 5301,
+      "sha256": "804a02229ffb1b254cd94aedf6c1b21bcb59b00ed0083e3bf55743c70cb14536"
+    },
+    {
+      "path": "official_runtime/sliding_window.py",
+      "bytes": 13190,
+      "sha256": "4f5749bcaab8f4abc370b540743211455d6f5442a62659d1ef613633ed9b4057"
+    },
+    {
+      "path": "official_runtime/tiling.py",
+      "bytes": 1027,
+      "sha256": "e546c22b8fdef16daa6ca6a975b5c2fca7db122ed953a6ddd1023a8bd624d6aa"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7829,
+      "sha256": "02d9d1fc9340a6706bf51746b188052486c76daf0e792a191e932c730c46f41d"
+    },
+    {
+      "path": "requirements-web.txt",
+      "bytes": 34,
+      "sha256": "30a017447dba21ee1d6bb864f5494215ff622209013e20f36957367e42d91dbf"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 243,
+      "sha256": "ba9caca6b6b69b60dac8b62be587bdfc222d1d68e86429ae098f9a90f95e97ff"
+    },
+    {
+      "path": "validation_report.json",
+      "bytes": 1242,
+      "sha256": "d8513023c8447ddd2691bc597fe35944428fc1658ef480131c9a9a33c52dc1cf"
+    },
+    {
+      "path": "website_class_mapping.json",
+      "bytes": 703,
+      "sha256": "78115cbfef4bef1754da4d757fee428a99a86794e374537bdd528deaa778fb7a"
+    }
+  ],
+  "manifest_self_excluded": true,
+  "runtime_requires_training_paths": false
+}

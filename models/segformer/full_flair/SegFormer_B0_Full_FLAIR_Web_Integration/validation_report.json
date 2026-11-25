@@ -1,0 +1,42 @@
+{
+  "checkpoint_sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25",
+  "cpu_strict_load_passed": true,
+  "load_seconds": 1.9693041000282392,
+  "tests": [
+    {
+      "name": "PNG large original-size sliding-window 4 tiles",
+      "dimensions": [
+        768,
+        640
+      ],
+      "inference_seconds": 1.285194700001739,
+      "passed": true
+    },
+    {
+      "name": "PIL small bottom-right padding/crop",
+      "dimensions": [
+        317,
+        229
+      ],
+      "inference_seconds": 0.41948199999751523,
+      "passed": true
+    },
+    {
+      "name": "JPG RGB",
+      "dimensions": [
+        512,
+        512
+      ],
+      "inference_seconds": 0.43006480002077296,
+      "passed": true
+    }
+  ],
+  "single_tile_matches_direct_formal_cpu_logits": true,
+  "official_merger_and_metrics_copied_unchanged": true,
+  "tiling_AST_identical_to_formal_dataset": true,
+  "cuda_initialized": false,
+  "flask_adapter": "not_installed; Python backend interface verified",
+  "example_is_synthetic_not_formal_Test": true,
+  "torch_version": "2.11.0+cu128",
+  "python_version": "3.11.18 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 18:13:29) [MSC v.1942 64 bit (AMD64)]"
+}

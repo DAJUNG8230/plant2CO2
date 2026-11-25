@@ -1,0 +1,32 @@
+{
+  "enabled": false,
+  "approved_by_team": false,
+  "model_class_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "website_classes": [
+    "Grassland",
+    "Barren",
+    "Background"
+  ],
+  "mapping": {
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null
+  },
+  "unmapped_policy": "reject_conversion",
+  "review_notes": [
+    "Grassland是否僅包含草本，或合併灌叢／樹木／栽培植被，須組員確認。",
+    "Barren與Bare Soil不能只憑字面視為同一標註定義。",
+    "Background的含義須明定；不能把Ignore255或未映射區域直接當成背景。"
+  ],
+  "changes_model_output": false
+}

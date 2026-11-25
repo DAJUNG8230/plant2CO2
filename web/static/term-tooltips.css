@@ -1,0 +1,10 @@
+
+.term-help{position:relative;display:inline-block;cursor:help;color:inherit}
+.term-name{text-decoration:underline dotted;text-underline-offset:4px}
+.term-tooltip{display:none;position:absolute;left:0;bottom:calc(100% + 8px);width:340px;max-width:75vw;padding:16px;background:#f7f7ef;color:#263d2f;border:1px solid #c8d0c1;box-shadow:0 6px 24px #263d2f26;z-index:40;font:400 13px/1.8 "DM Sans","Microsoft JhengHei",sans-serif;letter-spacing:normal;text-align:left;text-transform:none;white-space:normal}
+.term-tooltip:after{content:"";position:absolute;left:0;right:0;top:100%;height:10px}
+.term-tooltip>strong,.term-tooltip>span{display:block}
+.term-tooltip>strong{margin-bottom:8px;font-weight:600}
+.term-help:hover .term-tooltip,.term-help:focus .term-tooltip,.term-help:focus-within .term-tooltip{display:block}
+.term-help:focus-visible{outline:2px solid #376b46;outline-offset:3px}
+@media(max-width:600px){.term-tooltip{width:240px;max-width:65vw}}

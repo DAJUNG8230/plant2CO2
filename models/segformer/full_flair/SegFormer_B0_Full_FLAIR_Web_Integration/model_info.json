@@ -1,0 +1,29 @@
+{
+  "model": "SegFormer-B0",
+  "checkpoint_source": "C:\\Users\\1\\SegFormer_Project\\outputs\\experiments\\segformer_b0_full_flair_comparison\\final_snapshot\\best.pt",
+  "checkpoint_sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25",
+  "best_epoch": 26,
+  "validation_mIoU": 0.7193021835585259,
+  "validation_mDice": 0.8260801857190901,
+  "test_mIoU": 0.4408987382743372,
+  "test_mDice": 0.5070636962279251,
+  "test_pixel_accuracy": 0.8794574062646766,
+  "test_image_count": 1275,
+  "stop_record": {
+    "stopped_at": "2026-11-12T20:51:48.1161521+08:00",
+    "last_completed_epoch": 30,
+    "incomplete_epoch": 31,
+    "last_logged_batch": 5036,
+    "termination": "manual_time_budget_interruption",
+    "normal_completion": false,
+    "early_stopping": false,
+    "checkpoint_sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25"
+  },
+  "completed_50_epochs": false,
+  "num_classes": 6,
+  "ignore_index": 255,
+  "checkpoint_content": "Original bytes include optimizer/scheduler/scaler/history; inference loads model only",
+  "created_taipei": "2026-11-12T21:10:46.409393+08:00",
+  "test_limitation": "Test GT lacks classes0 and5; formal macro includes false-positive-only classes; not evidence of six-class recall",
+  "split_status": "待全組統一"
+}

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eceae0">
+<meta name="description" content="plant2CO2｜航空影像語意分割、植被覆蓋分析與碳匯情境估算">
+<title>plant2CO2 — Botanical Observation Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+:root{
+ --bg:#eceae0;--surface:#f5f2e9;--raised:#e9e6da;--light:#e5e5d9;
+ --ink:#25372a;--muted:#617267;--subtle:#7c887c;--edge:#cad0c2;
+ --lime:#376b46;--olive:#76886b;--gold:#aa7a4d;--soil:#b47d5c;--red:#9d4f40;
+ --mono:"DM Mono",monospace;--sans:"DM Sans","Noto Sans TC",sans-serif;
+ --serif:"Cormorant Garamond","Noto Serif TC",Georgia,serif;
+ --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.12' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+::selection{background:#bfceb4;color:#1b3426}
+.shell{max-width:1700px;margin:0 auto;padding:0 clamp(19px,4vw,70px)}
+.eyebrow{font:500 10px/1.5 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+.mono{font-family:var(--mono)}
+.header{height:88px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:15px;text-decoration:none;min-width:0}
+.brandmark{width:43px;height:43px;border:1px solid var(--lime);display:grid;place-items:center;position:relative;color:var(--lime);flex:none;border-radius:50% 50% 7px 50%;transform:rotate(-13deg)}
+.brandmark:before{content:"";width:20px;height:20px;border:1.5px solid currentColor;border-radius:70% 0 70% 0;transform:rotate(-35deg)}
+.brandmark:after{content:"";width:1px;height:28px;position:absolute;background:currentColor;transform:rotate(30deg);opacity:.75}
+.brandname{font:700 20px/1 var(--sans);letter-spacing:-.055em}.brandname span{color:var(--lime)}
+.brandsub{display:block;color:var(--subtle);font:9px var(--mono);letter-spacing:.06em;margin-top:7px}
+.nav{display:flex;gap:30px;margin-left:auto}.nav a{text-decoration:none;font:11px var(--mono);color:var(--muted);transition:color .3s var(--ease),transform .35s var(--ease)}.nav a:hover{color:var(--lime);transform:translateY(-2px)}
+.status{font:10px var(--mono);color:var(--muted);white-space:nowrap;border-left:1px solid var(--edge);padding-left:23px;display:flex;align-items:center;gap:9px}
+.status:before{content:"";width:6px;height:6px;background:var(--lime);border-radius:50%;box-shadow:0 0 0 4px #376b4616}
+.hero{position:relative;min-height:480px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:28px;padding:75px 0 68px;border-bottom:1px solid var(--edge);overflow:hidden;align-items:center}
+.hero:before{content:"";position:absolute;right:10%;top:2%;height:420px;width:420px;border-radius:50%;border:1px solid rgba(55,107,70,.12);box-shadow:0 0 0 64px rgba(55,107,70,.025),0 0 0 130px rgba(55,107,70,.018);pointer-events:none}
+.hero:after{content:"FIELD NOTES / PLATE 001";position:absolute;bottom:25px;right:0;color:var(--subtle);font:9px var(--mono);letter-spacing:.12em}
+.hero h1{font:400 clamp(86px,10vw,166px)/.78 var(--serif);letter-spacing:-.075em;margin:31px 0 25px;position:relative;z-index:1}
+.hero h1 em{color:var(--lime);font-style:italic;font-weight:400}
+.hero h1.research-title{font-family:"Noto Serif TC",serif;font-size:clamp(31px,4.15vw,64px);font-weight:500;line-height:1.48;letter-spacing:-.045em;max-width:920px;margin-top:31px;margin-bottom:24px}
+.hero h1.research-title span,.hero h1.research-title em{display:block;font-style:normal;white-space:nowrap}
+.hero h1.research-title em{font-weight:500}
+.hero .intro{max-width:535px;font:14px/2 var(--sans);color:var(--muted);margin:0}
+.hero-aside{position:relative;height:100%;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;z-index:1;padding:10px 0 16px}
+.hero-meta{font:10px/2 var(--mono);letter-spacing:.05em;color:var(--subtle);text-align:right}.hero-meta b{color:var(--ink);font-weight:500}
+.hero-index{font:italic 400 clamp(110px,15vw,220px)/.7 var(--serif);letter-spacing:-.09em;color:rgba(55,107,70,.13);-webkit-text-stroke:1px rgba(55,107,70,.22)}
+.botanical-study{position:absolute;right:25px;top:50%;transform:translateY(-53%);height:min(30vw,390px);width:min(25vw,330px);min-width:230px;min-height:295px;pointer-events:none;opacity:.83}
+.botanical-study svg{width:100%;height:100%;overflow:visible}
+.botanical-study .study-ring{fill:none;stroke:#76886b;stroke-opacity:.22;stroke-width:.7}
+.botanical-study .study-stem,.botanical-study .study-vein{fill:none;stroke:#376b46;stroke-width:1.4;stroke-linecap:round}
+.botanical-study .study-vein{stroke-width:.7;opacity:.62}
+.botanical-study .study-leaf{fill:#6b8e68;fill-opacity:.13;stroke:#376b46;stroke-opacity:.65;stroke-width:1}
+.botanical-study .study-caption{fill:#758374;font:8px var(--mono);letter-spacing:1px}
+.section-meta{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:37px 0 17px}
+.section-meta h2{font:500 10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--ink);margin:0}.section-meta span{font:10px var(--mono);color:var(--subtle);letter-spacing:.05em}
+.workspace{display:grid;grid-template-columns:minmax(305px,.38fr) minmax(0,.62fr);gap:18px;align-items:stretch}
+.panel{background:var(--surface);border:1px solid var(--edge);position:relative;min-width:0;box-shadow:0 18px 40px #25372a08}
+.control-panel{padding:30px 28px 25px;display:flex;flex-direction:column}
+.panel-number{font:10px var(--mono);color:var(--lime);letter-spacing:.12em}
+.control-panel h3,.visual-panel h3{font:500 31px/1.15 var(--serif);letter-spacing:-.03em;margin:13px 0 10px}
+.panel-lead{font-size:12px;color:var(--muted);line-height:1.85;margin:0 0 21px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:165px;padding:20px;text-align:center;position:relative;cursor:pointer;background:#edf1e9;border:1px dashed #a5b29f;transition:background .35s var(--ease),transform .5s var(--ease),border-color .3s var(--ease)}
+.drop:hover,.drop.dragover{background:#e3eadf;border-color:var(--lime);transform:translateY(-3px)}
+.drop svg{width:24px;height:24px;color:var(--lime);margin-bottom:17px;transition:transform .4s var(--ease)}.drop:hover svg{transform:translateY(-5px)}
+.drop strong{font-size:12px;font-weight:600}.drop small{font:10px var(--mono);color:var(--subtle);margin-top:8px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px 12px;margin-top:23px}
+.field{min-width:0}.field.wide{grid-column:1/-1}
+.field label{display:flex;justify-content:space-between;gap:7px;color:var(--muted);font-size:11px;margin-bottom:7px}.field label small{font:9px var(--mono);color:var(--subtle)}
+.field input,.field select{width:100%;height:46px;border:1px solid #d0d5c9;border-radius:0;padding:0 11px;background:#fbfaf4;color:var(--ink);font-size:12px;outline:0;transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.field input:focus,.field select:focus{border-color:var(--lime);box-shadow:0 0 0 3px #376b4611}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23376b46' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-position:right 11px center;background-repeat:no-repeat;padding-right:31px}
+.field input[readonly],.field input:disabled{background:#edeee6;color:var(--muted)}
+.actions{display:flex;gap:10px;margin-top:22px}.btn{height:49px;border:1px solid var(--edge);padding:0 19px;border-radius:0;font-size:12px;font-weight:700;transition:transform .45s var(--ease),box-shadow .45s var(--ease),background .3s var(--ease)}
+.btn:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 11px 18px #25372a19}.btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+.primary{background:var(--lime);border-color:var(--lime);color:#faf6e8;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1}.primary:hover:not(:disabled){background:#2d593a}
+.primary:disabled{background:#b7c3b5;border-color:#b7c3b5;color:#f1f2eb}
+.secondary{background:transparent;color:var(--muted)}.secondary:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.progress{height:3px;background:var(--raised);margin-top:17px;overflow:hidden}.progress div{background:var(--lime);height:100%;width:0;transition:width .45s var(--ease)}.hidden{display:none!important}
+.visual-panel{padding:26px 25px 18px;display:flex;flex-direction:column}
+.visual-top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px}.visual-top h3{margin-top:8px}
+.compare-modes{display:flex;border:1px solid var(--edge);background:#ebece3;padding:3px}.compare-btn{border:0;background:transparent;color:var(--muted);font:10px var(--mono);padding:9px 16px;transition:background .3s,color .3s,transform .35s var(--ease)}.compare-btn:hover{color:var(--lime)}.compare-btn.active{background:var(--lime);color:#f6f2e9}
+.compare-stage{height:clamp(380px,36vw,560px);background:#dfe4d9;position:relative;overflow:hidden}
+.compare-stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#55725314 1px,transparent 1px),linear-gradient(90deg,#55725314 1px,transparent 1px);background-size:45px 45px}
+.compare-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.compare-top{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 50% 0 0)}.compare-top .compare-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.compare-divider{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#f5f2e9;box-shadow:0 0 0 1px #25372a35;pointer-events:none;transform:translateX(-.5px)}
+
+.compare-label{position:absolute;z-index:4;pointer-events:none;top:15px;padding:6px 10px;background:#25372acd;color:#f3f0e6;font:10px var(--mono);letter-spacing:.05em}.compare-label.left{left:16px}.compare-label.right{right:16px}
+.compare-empty{position:absolute;inset:0;display:flex;z-index:6;justify-content:center;align-items:center;flex-direction:column;text-align:center;gap:15px;color:var(--muted);padding:25px}
+.empty-orbit{position:relative;width:136px;height:136px;display:grid;place-items:center;border:1px solid #6b896b63;border-radius:50%}.empty-orbit:before,.empty-orbit:after{content:"";border:1px solid #6b896b55;position:absolute;border-radius:50%}.empty-orbit:before{width:88px;height:88px}.empty-orbit:after{width:47px;height:47px;background:#9cba931c}.empty-orbit span{font:9px var(--mono);color:var(--lime);white-space:nowrap;position:absolute;bottom:-18px}
+.compare-control{display:flex;gap:14px;align-items:center;margin-top:18px}.compare-control span{font:10px var(--mono);color:var(--subtle);white-space:nowrap}.compare-range{flex:1;width:100%;accent-color:var(--lime);cursor:ew-resize}
+.asset-meta{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:14px;border-top:1px solid var(--edge);padding-top:13px;font:10px var(--mono);color:var(--subtle);overflow-wrap:anywhere}
+.metric-section{padding:44px 0 10px}.metrics{display:grid;grid-template-columns:1.2fr .9fr 1.18fr .68fr;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.metric{padding:26px 24px 27px;border-right:1px solid var(--edge);min-width:0;transition:background .3s var(--ease)}.metric:first-child{padding-left:0}.metric:last-child{border-right:0;padding-right:0}.metric:hover{background:#dfe7da55}
+.metric span{display:block;font:10px var(--mono);color:var(--muted)}.metric strong{display:block;font:500 clamp(26px,3.5vw,53px)/1.05 var(--serif);letter-spacing:-.04em;margin:17px 0 11px;overflow-wrap:anywhere}
+.metric:first-child strong{color:var(--lime)}.metric small{font:9px var(--mono);color:var(--subtle)}
+.insights{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:17px;margin-bottom:55px}.data-panel,.model-panel{padding:31px}
+.data-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}.data-head h3{font:500 28px var(--serif);letter-spacing:-.02em;margin:7px 0 0}.data-head .subtle{font:9px var(--mono);color:var(--subtle)}
+.class-list{display:grid;gap:16px}.bar{margin:0}.barhead{display:flex;justify-content:space-between;align-items:baseline;gap:9px;margin-bottom:8px}.barhead b{font-size:12px;font-weight:600}.barhead span{font:11px var(--mono);color:var(--muted)}
+.track{height:5px;background:#e1e5db;overflow:hidden}.fill{height:100%;width:0;transition:width 1s var(--ease)}.class-empty{text-align:center;padding:40px 15px;border:1px dashed var(--edge);color:var(--muted);font-size:12px}
+.model-panel{display:flex;flex-direction:column}.model-panel h3{font:500 28px var(--serif);margin:8px 0}
+.model-panel dl{margin:22px 0}.model-panel dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding:15px 0;border-top:1px solid var(--edge)}
+.model-panel dt{font:10px var(--mono);white-space:nowrap;color:var(--muted)}.model-panel dd{margin:0;text-align:right;font:11px var(--mono);overflow-wrap:anywhere}
+.model-note{font-size:12px;line-height:1.85;color:var(--muted);border-top:1px solid var(--edge);padding-top:22px;margin-top:auto}
+.methods{border-top:1px solid var(--edge);padding:46px 0 20px;display:grid;grid-template-columns:minmax(220px,.36fr) minmax(0,.64fr);gap:38px}
+.methods-title h2{font:500 clamp(52px,5.8vw,93px)/.84 var(--serif);letter-spacing:-.055em;margin:27px 0}.methods-title p{font-size:12px;line-height:2;color:var(--muted);max-width:270px}
+.method-list{border-top:1px solid var(--edge)}.method-row{display:grid;grid-template-columns:45px minmax(0,1fr);gap:15px;border-bottom:1px solid var(--edge);padding:21px 0}
+.method-no{font:11px var(--mono);color:var(--lime)}.method-row h3{font-size:13px;margin:0 0 8px;font-weight:700}.method-row p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+.method-row code{display:block;font:11px/1.85 var(--mono);color:var(--lime);white-space:normal;overflow-wrap:anywhere;padding:9px 0}
+.sources a{display:inline-block;color:var(--lime);text-decoration:none;border-bottom:1px solid transparent;margin:0 16px 8px 0;font-size:11px;transition:transform .35s var(--ease),border-color .3s}.sources a:hover{transform:translateY(-2px);border-color:var(--lime)}
+.notice{font-size:11px;line-height:1.95;color:#785d3b;background:#f1e8d8;border-left:2px solid var(--gold);padding:18px 20px;margin-top:22px}
+.footer{border-top:1px solid var(--edge);margin-top:25px;padding:28px 0 34px;display:flex;justify-content:space-between;align-items:center;gap:15px;font:10px var(--mono);color:var(--subtle)}.footer strong{font:500 28px var(--serif);color:var(--ink)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hero>div,.workspace,.metrics{animation:rise .72s var(--ease) both}.hero-aside{animation-delay:.08s}.workspace{animation-delay:.13s}.metrics{animation-delay:.2s}
+@media(max-width:1110px){.workspace{grid-template-columns:minmax(290px,.43fr) minmax(0,.57fr)}.insights{grid-template-columns:1.1fr .9fr}.hero h1{font-size:clamp(88px,11vw,133px)}.metric{padding:23px 15px}}
+@media(max-width:850px){.nav{display:none}.hero{min-height:380px;grid-template-columns:1fr;padding:55px 0}.hero h1{font-size:clamp(95px,13vw,129px)}.hero-aside{position:absolute;right:0;bottom:30px}.hero-meta,.hero-index{display:none}.botanical-study{opacity:.3;right:-30px;top:50%;width:260px;height:310px}.workspace,.insights{grid-template-columns:1fr}.visual-panel{min-height:490px}.metrics{grid-template-columns:1fr 1fr}.metric{padding:23px!important;border-bottom:1px solid var(--edge)}.metric:nth-child(even){border-right:0}.metric:nth-child(n+3){border-bottom:0}.methods{grid-template-columns:1fr;gap:18px}}
+@media(max-width:540px){.hero h1.research-title{font-size:clamp(23px,6.3vw,34px);line-height:1.5;letter-spacing:-.055em}.shell{padding:0 16px}.header{height:73px}.status{padding-left:10px;font-size:9px}.brandsub{display:none}.hero{min-height:352px;padding:45px 0}.hero h1{font-size:91px}.hero .intro{font-size:12px;max-width:95%}.botanical-study{opacity:.19;right:-90px}.section-meta span{display:none}.control-panel,.data-panel,.model-panel{padding:23px 19px}.visual-panel{padding:18px 15px 14px}.compare-stage{height:340px}.fields{gap:12px}.field label{font-size:10px}.field input,.field select{font-size:11px}.visual-top{align-items:center}.compare-btn{padding:8px 12px}.metric strong{font-size:33px}.metric{min-height:135px}.footer{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+#regionLayer{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);touch-action:none;cursor:crosshair}
+#regionGlow{width:100%;height:100%;display:block;image-rendering:pixelated}
+#regionBox{position:absolute;border:2px solid white;box-shadow:0 0 0 1px #203623,inset 0 0 0 1px #203623;pointer-events:none}
+.region-panel{margin:12px 0;line-height:1.6;font-size:14px}.region-panel button{margin-left:8px}
+.region-panel output{display:block;font-weight:600}.validation th,.validation td{padding:3px 8px;text-align:left}
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='four-model.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='main-visual.css') }}">
+<style>
+[hidden]{display:none!important}.view-switch{position:sticky;top:0;z-index:20;background:var(--paper,#f6f4ec);display:flex;flex-wrap:wrap;gap:4px;padding:8px 0}.view-switch a{padding:7px 10px;color:var(--ink);font-size:14px}.view-switch [aria-current]{background:#375f43;color:white}.region-panel output{background:#e8efdf;padding:10px;color:#23462c}.compare-empty{pointer-events:none}
+</style><link rel="stylesheet" href="{{ url_for('static', filename='term-tooltips.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='methodology.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='project-home.css') }}"></head>
+<body>
+<div class="shell">
+<header class="header">
+  <a class="brand" href="/" aria-label="plant2CO2 首頁"><span class="brandmark" aria-hidden="true"></span><span><span class="brandname">plant<span>2</span>CO₂</span><span class="brandsub">BOTANICAL OBSERVATION STUDIO</span></span></a>
+  <a href="/training-comparison">訓練階段比較</a>
+  <div class="status" id="apiStatus">RESEARCH PLATFORM / LOCAL</div>
+</header>
+<main>
+
+<nav class="view-switch" aria-label="主要導覽"><a href="#overview">專題首頁</a><a href="#workspace">影像與選區</a><a href="#model-comparison">四模型對照</a><a href="#methodology">公式與來源</a></nav>
+<section id="overview" class="project-home" aria-labelledby="hero-title">
+  <div class="project-hero">
+    <div class="project-intro"><p class="project-eyebrow">plant2CO₂ · 植被提取技術與影像來源分析，建立碳匯系統</p><h1 id="hero-title">從空拍影像辨識植被，<br>看見地表覆蓋與碳匯潛力。</h1><p>我們以 DeepLabV3+、PSPNet、SegFormer 與 U-Net 分析同一張 RGB 影像，呈現不同模型的辨識差異，再將植被像素換算為面積與年度碳匯情境估算。</p><p>透過版本時間軸，還能觀察各次訓練與實驗分支的辨識成果，了解模型如何演進。</p><div class="project-actions"><a class="home-primary" href="#workspace">開始影像分析 →</a><a class="home-secondary" href="/training-comparison">查看訓練歷程 →</a></div></div>
+    <figure class="project-image"><img src="{{ url_for('static',filename='project-aerial.png') }}" alt="空拍影像中的植被與裸地，呈現本專題的地表辨識情境"><figcaption>從影像中的植被分布，進一步計算覆蓋比例與面積。</figcaption></figure>
+  </div>
+  <div class="project-process" aria-label="專題分析流程"><div><h2>辨識地表</h2><p>上傳影像，由模型分類每個像素，顯示原圖、遮罩與半透明疊圖。</p></div><div><h2>比較成果</h2><p>對照四模型或不同訓練版本，查看同一影像的辨識差異與各類覆蓋比例。</p></div><div><h2>換算與解讀</h2><p>輸入 GSD 與年度係數，查看全圖或框選區域的植被面積與年碳匯估算。</p></div></div>
+  <div class="project-navigation"><h2>從你想了解的部分開始</h2><div class="project-destinations">
+    <a href="#workspace"><h3>影像分析與選區量測</h3><p>上傳圖片、執行分析，查看全圖結果，或框選局部區域計算植被面積與碳匯。</p><span>進入分析 →</span></a>
+    <a href="#model-comparison"><h3>四模型辨識對照</h3><p>檢視同一張影像的四模型結果，切換模型版本，放大查看辨識差異。</p><span>查看模型對照 →</span></a>
+    <a href="/training-comparison"><h3>模型訓練歷程</h3><p>分析同一模型的全部可用版本，拖曳時間軸觀察各版本結果，查看現存訓練紀錄。</p><span>開啟版本時間軸 →</span></a>
+    <a href="#methodology"><h3>計算方式與資料來源</h3><p>了解 GSD、年度係數與植被類別如何影響估算，查看公式及歷史驗證紀錄。</p><span>了解計算依據 →</span></a>
+  </div></div>
+  <p class="project-scope">碳匯結果採植被面積乘年度係數的情境估算；解讀時請搭配影像尺度、分類定義與係數適用條件。</p>
+</section>
+
+<section id="workspace" aria-labelledby="workspace-title">
+  <div class="section-meta"><h2 id="workspace-title">01 / Observation laboratory</h2><span>INPUT → SEGMENT → QUANTIFY</span></div>
+  <div class="workspace">
+    <div class="panel control-panel">
+      <div class="control-intro"><span class="panel-number">INPUT CONFIGURATION · 01</span>
+      <h3>開始影像分析</h3>
+      <p class="panel-lead">上傳一張 RGB 影像，即可使用四種模型目前設定的最佳權重依序分析並列比較。</p>
+      </div>
+      <div class="upload-group">
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="點擊或拖曳上傳圖片">
+        <input id="file" type="file" accept="image/png,image/jpeg,.tif,.tiff" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3h16v-3"/></svg>
+        <strong id="uploadLabel">拖曳影像，或點擊選擇</strong>
+        <small>JPG / PNG / TIF · MAX 25 MB</small>
+      </div>
+      <div class="overview-original"><span>原始影像</span><img id="overviewOriginal" alt="本次四模型共同分析的原始影像" hidden></div>
+      </div>
+      <div class="fields">
+        <div class="field"><label for="gsd"><span class="term-help" tabindex="0" aria-label="GSD，說明"><span class="term-name">GSD ⓘ</span><span class="term-tooltip" role="tooltip"><strong>GSD</strong><span>地面取樣距離。20 cm/px 表示一個像素的邊長代表地面 20 公分。</span></span></span> <small>CM / PX</small></label><input id="gsd" type="number" min="0.1" step="0.1" placeholder="依影像資料填寫"></div>
+        <div class="field"><label for="coeffPreset">係數情境 <small>SCENARIO</small></label><select id="coeffPreset"><option value="0.40">草生栽培 · 0.40</option><option value="0.35">耕作田區 · 0.35</option><option value="0.235">果園草生 · 0.235</option><option value="custom">自訂係數</option></select></div>
+        <div class="field wide"><label for="coeff"><span class="term-help" tabindex="0" aria-label="年度碳匯係數，說明"><span class="term-name">年度碳匯係數 ⓘ</span><span class="term-tooltip" role="tooltip"><strong>年度碳匯係數</strong><span>每平方公尺植被一年估計吸收的公斤二氧化碳當量。</span></span></span> <small>KG CO₂E / M² / YEAR</small></label><input id="coeff" type="number" min="0" step="0.001" value="0.40" readonly></div>
+        <div class="field wide"><label for="mode">分析狀態 <small>PIPELINE STATUS</small></label><input id="mode" value="等待分析" disabled></div>
+      </div>
+      <div class="actions"><button class="btn primary" id="analyze" disabled><span>執行四模型分析</span><span aria-hidden="true">↗</span></button><button class="btn secondary" id="reset">清除</button></div>
+      <div class="progress hidden" id="progress" role="progressbar" aria-label="正在進行影像分析"><div id="progressFill"></div></div>
+      <p id="feedback" role="status" aria-live="polite" style="font-size:11px;color:var(--muted);margin:14px 0 0;min-height:17px"></p>
+    </div>
+    <div class="panel visual-panel">
+      <div class="visual-top"><div><span class="panel-number">VISUAL EVIDENCE</span><h3>影像辨識與選區量測</h3><div class="panel-lead" style="margin:0">切換檢視模型，即可查看該模型的影像、全圖結果與框選量測。</div></div>
+        <div class="compare-modes" role="group" aria-label="顯示模式"><button class="compare-btn active" data-compare="mask" aria-pressed="true">MASK</button><button class="compare-btn" data-compare="overlay" aria-pressed="false">OVERLAY</button></div>
+      </div>
+      <div class="focus-model-switch"><label for="focusModelSelect">檢視模型</label><select id="focusModelSelect"><option value="deeplabv3plus">DeepLabV3+</option><option value="unet">U-Net</option><option value="segformer">SegFormer</option><option value="pspnet">PSPNet</option></select><span id="focusModelHint" role="status" aria-live="polite"></span></div>
+      <div id="focusedDetail" class="focused-detail main-visual"><h4 class="focused-title">目前檢視 · <span id="focusedName">DeepLabV3+</span><span id="focusedVersion"></span></h4>
+      <div class="compare-stage" id="compareStage">
+        <img id="originalImg" class="compare-img" alt="空拍原始影像">
+        <div class="compare-top" id="compareTop"><img id="resultImg" class="compare-img" alt="模型分析影像"></div>
+        <div class="compare-label left" id="leftLabel">MASK</div><div class="compare-label right">ORIGINAL</div>
+        <div class="compare-divider" id="compareDivider"></div>
+        <div hidden id="regionLayer"><canvas id="regionGlow"></canvas><span hidden id="regionBox"></span></div>
+        <div id="empty" class="compare-empty"><div class="empty-orbit"><span>AWAITING DATA</span></div><span style="font-size:12px;margin-top:20px">尚未載入影像<br><small style="font:10px var(--mono);color:var(--subtle)">UPLOAD AN AERIAL IMAGE TO BEGIN</small></span></div>
+      </div>
+      <div class="compare-control"><span>ORIGINAL</span><input id="compareRange" class="compare-range" type="range" min="0" max="100" value="50" aria-label="影像比較滑桿"><span id="compareControlLabel">MASK</span></div>
+      <div class="region-panel"><strong>選區量測</strong><button class="btn secondary" type="button" id="regionClear" disabled>清除選區</button>
+        <div>分析後，移入植被可高亮相連區塊，拖曳可框選量測。</div>
+        <output id="regionResult" aria-live="polite">尚未選取區域</output>
+      </div>
+      <div class="asset-meta"><span id="meta">FILE / NO IMAGE SELECTED</span><span id="assetId">RGB · 依模型類別</span></div>
+      </div>
+    </div>
+  </div>
+<section class="metric-section" aria-labelledby="metrics-heading">
+  <div class="section-meta" style="margin-top:0"><h2 id="metrics-heading">02 / 目前模型的全圖量測結果</h2><span>VEGETATION · AREA · CARBON · LATENCY</span></div>
+  <div class="metrics">
+    <div class="metric"><span>Vegetation coverage / 植被覆蓋率</span><strong id="vegRate">—</strong><small>VEGETATION CLASSES OF CURRENT MODEL</small></div>
+    <div class="metric"><span>Vegetation area / 植被面積</span><strong id="vegArea">—</strong><small>DERIVED FROM USER-SUPPLIED GSD</small></div>
+    <div class="metric"><span>Estimated sink / 預估年碳匯</span><strong id="carbon">—</strong><small>SCENARIO · KG CO₂E / YEAR</small></div>
+    <div class="metric"><span>Inference / 推論時間</span><strong id="time">—</strong><small>SECONDS</small></div>
+  </div>
+</section>
+
+<section id="insights" aria-labelledby="insights-heading">
+  <div class="section-meta"><h2 id="insights-heading">03 / 詳細檢視模型的分類結果</h2><span>LAND COVER DISTRIBUTION + MODEL METADATA</span></div>
+  <div class="insights">
+    <div class="panel data-panel">
+      <div class="data-head"><div><div class="eyebrow">CLASS DISTRIBUTION</div><h3>地表覆蓋分析</h3></div><span class="subtle">PIXEL SHARE / %</span></div>
+      <div id="dynamicClasses" class="class-list"><div class="class-empty" id="classesPlaceholder">執行分析後顯示目前模型的各類地表比例</div></div>
+    </div>
+    <div class="panel model-panel">
+      <div><div class="eyebrow">MODEL PROVENANCE</div><h3 style="font-weight:500;margin:9px 0">推論資訊</h3></div>
+      <dl><div><dt>MODEL</dt><dd id="modelName">—</dd></div><div><dt>ENCODER</dt><dd id="encoderName">—</dd></div><div><dt>CLASS COUNT</dt><dd id="classesInfo">6 Classes</dd></div><div><dt>VALIDATION mIoU</dt><dd id="miou">—</dd></div></dl>
+      <p class="model-note" id="note">模型實際驗證成績以已載入 Checkpoint 的紀錄為準，不會用推論結果推測準確率。</p>
+    </div>
+  </div>
+</section>
+
+<nav class="feature-next" aria-label="繼續探索"><a href="#model-comparison">接著比較四模型結果 →</a><a href="#methodology">查看面積與碳匯的計算依據 →</a></nav>
+</section>
+
+<section id="model-comparison" class="model-comparison" aria-labelledby="comparisonTitle">
+  <div class="section-meta"><h2 id="comparisonTitle">四模型辨識對照</h2><span>同一影像 · 各階段結果</span></div>
+  <p class="comparison-help">各模型預設使用「★ 最佳模型」。更換訓練階段後，按「分析此階段」即可更新該模型；也可一次執行四模型。各階段的資料與標註規則可能不同；待補設定的版本會標示於選單。</p>
+  <div id="fourModelGrid" class="four-model-grid" aria-label="四模型分析結果"></div>
+<nav class="feature-next" aria-label="繼續探索"><a href="#workspace">回到影像與選區量測 →</a><a href="/training-comparison">繼續觀察各版本訓練成果 →</a></nav>
+</section>
+
+<section class="methods" id="methodology" aria-labelledby="methodology-heading">
+  <div class="methods-title"><h2 id="methodology-heading">計算方式與結果解讀</h2><p>模型先辨識植被像素，再以影像尺度換算面積，最後套用年度係數估算碳匯。以下參數與分類定義會直接影響結果。</p></div>
+  <div class="formula-pair">
+    <article class="method-card"><h3>植被面積</h3><div class="formula-block">植被像素數 × (GSD ÷ 100)²</div><p>結果單位為 <strong>m²</strong>。GSD 以 cm/px 輸入，代表影像每個像素對應的地面邊長。</p><p class="method-example">例如 10,000 個植被像素、GSD 20 cm/px，植被面積為 400 m²。</p></article>
+    <article class="method-card"><h3>預估年碳匯</h3><div class="formula-block">植被面積 × 年度碳匯係數</div><p>結果單位為 <strong>kg CO₂e／年</strong>。係數以 kg CO₂e／m²／年輸入。</p><p class="method-example">例如植被面積 400 m²、係數 0.40，預估年碳匯為 160 kg CO₂e／年。</p></article>
+  </div>
+  <article class="method-card parameters-card"><h3>參數怎麼填</h3><div class="parameter-layout">
+    <div><h4>GSD 與框選量測</h4><p>請依上傳影像的實際地面取樣距離填寫 GSD。影像若已縮放，需換算為目前像素尺寸對應的值。</p><p>全圖結果計算整張影像的植被；框選結果只計算選框內的植被像素，兩者使用相同的 GSD 與年度係數。</p></div>
+    <div><h4>網站提供的係數情境</h4><table class="method-table"><thead><tr><th scope="col">情境</th><th scope="col">年度係數</th></tr></thead><tbody><tr><td>草生栽培</td><td>0.40</td></tr><tr><td>耕作田區</td><td>0.35</td></tr><tr><td>果園草生</td><td>0.235</td></tr></tbody></table><p class="method-caption">單位皆為 kg CO₂e／m²／年。這些值為網站既有情境設定，實際使用須核對研究條件與係數來源，亦可自訂。</p></div>
+  </div></article>
+  <article class="method-card"><h3>哪些類別計入植被</h3><p>分類名稱與植被範圍依所選權重而定。訓練比較頁會顯示各版本的原生類別與覆蓋比例。</p><div class="schema-table-wrap"><table class="method-table schema-table"><thead><tr><th scope="col">模型分類設定</th><th scope="col">計入面積與碳匯的類別</th></tr></thead><tbody><tr><td>FLAIR 六類</td><td>草本、灌木、喬木、栽培植被</td></tr><tr><td>PSPNet 七類</td><td>草本、灌木、針葉樹、闊葉樹、栽培植被</td></tr><tr><td>AA 手寫 U-Net 六類</td><td>森林、草地</td></tr><tr><td>SemanticDrone U-Net 四類</td><td>喬木／樹木、草地／低矮植被；枯樹獨立顯示</td></tr></tbody></table></div><p class="method-caption">不同類別定義、資料來源與訓練分支會影響結果；比較時請同時查看模型版本與分類說明。</p></article>
+  <article class="method-card evidence-card"><h3>驗證紀錄與參考資料</h3><p>目前權重與驗證指標可在分析結果的推論資訊查看；各版本提供的原始訓練紀錄可由訓練階段比較頁下載。</p>
+  <details class="historical-evaluation"><summary>查看歷史外部影像驗證 · LoveDA（11 張）</summary><div class="historical-body"><p>從驗證集編號 2522 至 4022 每隔 150 號抽取一張，共 11 張，資料集標稱 GSD 為 30 cm/px。森林、農地視為植被，排除無標註與混合背景後逐像素計分。</p><table class="validation"><thead><tr><th>模型</th><th>像素準確率</th><th>植被 IoU</th></tr></thead><tbody>
+        <tr><td>DeepLabV3+</td><td>79.40%</td><td>69.45%</td></tr>
+        <tr><td>U-Net</td><td>76.14%</td><td>66.37%</td></tr>
+        <tr><td>SegFormer</td><td>84.89%</td><td>79.23%</td></tr>
+        <tr><td>PSPNet</td><td>81.09%</td><td>72.58%</td></tr></tbody></table><p>此表為先前權重版本在這批樣本的紀錄。數值對應當時的權重與評估設定。</p><a href="https://github.com/Junjue-Wang/LoveDA">LoveDA 資料與論文 ↗</a></div></details>
+  <div class="method-references"><h4>延伸參考</h4><div class="reference-links"><a href="https://kmweb.moa.gov.tw/knowledgebase.php?func=&id=427194&keyword=&type=12717" target="_blank" rel="noopener noreferrer">農業部 · 土壤碳匯效益 ↗</a>
+        <a href="https://kmweb.moa.gov.tw/knowledgebase.php?func=&id=420283&keyword=&type=13296" target="_blank" rel="noopener noreferrer">農業部 · 農地管理 ↗</a>
+        <a href="https://enews.moenv.gov.tw/moenv-news/zh-tw/News/2502" target="_blank" rel="noopener noreferrer">環境部 · 方法學 ↗</a>
+        <a href="https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/4_Volume4/V4_06_Ch6_Grassland.pdf" target="_blank" rel="noopener noreferrer">IPCC 2006 · Grassland ↗</a>
+      </div></div>
+  </article>
+  <div class="notice"><strong>估算範圍</strong><p>本系統以植被面積乘年度係數進行情境估算。正式碳匯量化須依適用方法學考慮碳庫變化、採樣、土地管理與時間範圍。</p></div>
+<nav class="feature-next" aria-label="繼續探索"><a href="#workspace">帶著參數開始分析 →</a><a href="#overview">回到專題首頁 →</a></nav>
+</section>
+</main>
+<footer class="footer"><strong>plant2CO₂</strong><span>FCU COMPUTER SCIENCE · BOTANICAL FIELD RESEARCH · 2026</span><span>RESEARCH PROTOTYPE / v1</span></footer>
+</div>
+<script>
+function showAnalysisPage() {
+  if (location.hash === "#insights") history.replaceState(null, "", "#workspace");
+  const links = [...document.querySelectorAll(".view-switch a")];
+  const current = links.some(link => link.hash === location.hash) ? location.hash : "#overview";
+  for (const link of links) {
+    const active = link.hash === current;
+    document.querySelector(link.hash).hidden = !active;
+    if (active) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",showAnalysisPage);
+showAnalysisPage();
+</script>
+<script src="{{ url_for('static', filename='region.js') }}"></script>
+<script src="{{ url_for('static', filename='four-model.js') }}"></script>
+</body>
+</html>

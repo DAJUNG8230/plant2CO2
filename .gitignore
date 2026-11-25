@@ -27,7 +27,7 @@ outputs_training_v5_level2/
 
 # Training data / Label Studio exports
 dataset/
-data/
+data/*
 original_images/
 export.json
 *.zip
@@ -43,3 +43,29 @@ models/best_model_segformer/
 *.log
 
 outputs_training_v5_experiments/
+
+# Classified project layout
+runs/*
+archive/*
+releases/*
+models/**/*.pth
+models/**/*.pt
+models/**/*.ckpt
+models/**/*.safetensors
+
+!/data/README.md
+
+!/runs/README.md
+
+!/archive/README.md
+
+!/releases/README.md
+
+# Local reports and migration records
+/docs/reports/
+/docs/model_records/
+/docs/reorganization*
+/docs/original_README.md
+/tools/model_checks/teammate_model_audit/*.json
+
+/tools/model_checks/teammate_model_audit/*.txt

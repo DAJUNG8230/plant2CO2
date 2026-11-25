@@ -1,0 +1,91 @@
+{
+  "classes": [
+    {
+      "id": 0,
+      "name_en": "Bare Soil",
+      "name_zh": "裸土",
+      "color_rgb": [
+        196,
+        134,
+        66
+      ],
+      "color_hex": "#C48642",
+      "is_vegetation": false
+    },
+    {
+      "id": 1,
+      "name_en": "Other Non-Vegetation",
+      "name_zh": "其他非植被",
+      "color_rgb": [
+        160,
+        160,
+        160
+      ],
+      "color_hex": "#A0A0A0",
+      "is_vegetation": false
+    },
+    {
+      "id": 2,
+      "name_en": "Herbaceous Vegetation",
+      "name_zh": "草本植被",
+      "color_rgb": [
+        0,
+        210,
+        130
+      ],
+      "color_hex": "#00D282",
+      "is_vegetation": true
+    },
+    {
+      "id": 3,
+      "name_en": "Brushwood",
+      "name_zh": "灌叢",
+      "color_rgb": [
+        180,
+        100,
+        220
+      ],
+      "color_hex": "#B464DC",
+      "is_vegetation": true
+    },
+    {
+      "id": 4,
+      "name_en": "Trees",
+      "name_zh": "樹木",
+      "color_rgb": [
+        20,
+        90,
+        40
+      ],
+      "color_hex": "#145A28",
+      "is_vegetation": true
+    },
+    {
+      "id": 5,
+      "name_en": "Cultivated Vegetation",
+      "name_zh": "栽培植被",
+      "color_rgb": [
+        255,
+        210,
+        30
+      ],
+      "color_hex": "#FFD21E",
+      "is_vegetation": true
+    }
+  ],
+  "vegetation_ids": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "non_vegetation_ids": [
+    0,
+    1
+  ],
+  "ignore_index": 255,
+  "ignore_is_output_class": false,
+  "mapping_evidence": "本研究完整FLAIR六類映射；不代表已完成全組語意簽核",
+  "semantic_review": "Brushwood與Shrub尚待全組語意簽核；Cultivated歷史映射包含Vineyard，不能自動等同所有農作物",
+  "color_source": "專案六類共用視覺化色盤；RGB"
+}

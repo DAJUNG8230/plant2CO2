@@ -1,0 +1,154 @@
+[
+  {
+    "id": "stage_02",
+    "label": "v3 基線備份",
+    "weight": "weights/models__deeplabv3plus_best_backup.pth",
+    "sha256": "dae3d59ff218a3475beb2ae9f5c066600238410cc8a520112756860a72ac58e9",
+    "version_note": "最佳 epoch 未記錄",
+    "default_selected": true
+  },
+  {
+    "id": "stage_01",
+    "label": "v4 原尺寸訓練",
+    "weight": "weights/models__deeplabv3plus_best.pth",
+    "sha256": "5925e996414c7029fb4db511a6e5318abd0f3528b1a4c2e504721e91b70ccdbb",
+    "version_note": "最佳 epoch 未記錄",
+    "default_selected": true
+  },
+  {
+    "id": "stage_03",
+    "label": "共同驗證 · Control",
+    "weight": "weights/outputs_training_paper__control.pth",
+    "sha256": "4332889eecdfcb93bdf016974b346e645d8b215d74076a431778b4df2a3255e2",
+    "version_note": "選模分數對應 epoch 4",
+    "default_selected": false
+  },
+  {
+    "id": "stage_04",
+    "label": "共同驗證 · Ignore FLAIR Shrub",
+    "weight": "weights/outputs_training_paper__ignore_flair_shrub.pth",
+    "sha256": "26d153849907151e4ef0732ad1c9a63968cfa1f69b0b38421a0cfa0e61a60a27",
+    "version_note": "選模分數對應 epoch 4",
+    "default_selected": false
+  },
+  {
+    "id": "stage_05",
+    "label": "恢復候選 1 · 起始驗證",
+    "weight": "weights/outputs_training_paper__recovery_20261114_101923__candidate_1.pth",
+    "sha256": "01dd0636d5d6798f19fc092bdc1fd03f16655a23606b33dc76a4db0e034e4b5d",
+    "version_note": "最佳 epoch 0",
+    "default_selected": false
+  },
+  {
+    "id": "stage_06",
+    "label": "恢復候選 2 · 起始驗證",
+    "weight": "weights/outputs_training_paper__recovery_20261114_101923__candidate_2.pth",
+    "sha256": "50566ac09a5282eaf1dd8843c83a53440e6d1ccb04c15a5fa395404a935ebfab",
+    "version_note": "最佳 epoch 0",
+    "default_selected": false
+  },
+  {
+    "id": "stage_07",
+    "label": "恢復微調 · 最佳快照",
+    "weight": "weights/outputs_training_paper__recovery_20261114_101923__finetune.pth",
+    "sha256": "c0ce6b995035fde7b2b93e7dd318be2ba7d10026c7a1ffcf3918dbc0af9455e1",
+    "version_note": "最佳 epoch 0",
+    "default_selected": false
+  },
+  {
+    "id": "stage_08",
+    "label": "共同驗證 · Shrub Weight",
+    "weight": "weights/outputs_training_paper__shrub_weight.pth",
+    "sha256": "2dfa30216567f952a8ba3581d749c4d9022af4bd2fe8854f9f7d8e2efa866039",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_09",
+    "label": "v4 灌木延續訓練",
+    "weight": "weights/outputs_training_shrub_v4.pth",
+    "sha256": "688c0282dc42c34eacf425d8433be4024943d8bfe1562ebb74dd31d4e4f14bea",
+    "version_note": "選模分數對應 epoch 6",
+    "default_selected": false
+  },
+  {
+    "id": "stage_10",
+    "label": "v5 標註調整",
+    "weight": "weights/outputs_training_v5.pth",
+    "sha256": "036183cde6c1f94d9ffcb0f3d871c85ed5797a598f6070cdf0c55d51d1d63768",
+    "version_note": "選模分數對應 epoch 22",
+    "default_selected": true
+  },
+  {
+    "id": "stage_11",
+    "label": "v5 · 灌木權重試驗對照",
+    "weight": "weights/outputs_training_v5_experiments__control_for_shrub_weight_down_pilot.pth",
+    "sha256": "2e2b14c7db5bc311e70ea30bab25662cf88433edf2479bf2908f91549d386abc",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_12",
+    "label": "v5 · L4-001 低學習率對照",
+    "weight": "weights/outputs_training_v5_experiments__l4_001_control_low_lr.pth",
+    "sha256": "b072f90a344c30e14b4f740179d71d6cf06cbd841c2607251e9cfcd94c1b57ea",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_13",
+    "label": "v5 · L4-001 低學習率試驗",
+    "weight": "weights/outputs_training_v5_experiments__l4_001_trial_low_lr.pth",
+    "sha256": "4a1a5facd6ea409f57aa6152db3a578525f02fea909a79787c7adcc5411abfca",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_14",
+    "label": "v5 · L4-002 更低學習率對照",
+    "weight": "weights/outputs_training_v5_experiments__l4_002_control_very_low_lr.pth",
+    "sha256": "77d9180091e5f88cf89d22c0b0e697ea1b2b4626e7f2a8792e5fa42b49752ecd",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_15",
+    "label": "v5 · L4-002 更低學習率試驗",
+    "weight": "weights/outputs_training_v5_experiments__l4_002_trial_very_low_lr.pth",
+    "sha256": "ad0ca42f1440e884709ed94e07399d003af8c2a75258d62da51575fea63b2091",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_16",
+    "label": "v5 · L4-003 灌木權重對照",
+    "weight": "weights/outputs_training_v5_experiments__l4_003_control_shrub_weight_down_soft.pth",
+    "sha256": "fa197d09d3152738845c1df0a859b49ebb164dd77955d56986a76507667cdc85",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_17",
+    "label": "v5 · L4-003 灌木權重試驗",
+    "weight": "weights/outputs_training_v5_experiments__l4_003_trial_shrub_weight_down_soft.pth",
+    "sha256": "75229b06bf4f253003e4916d36f66a7dc71976716486a18f0ff01874e837044c",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_18",
+    "label": "v5 · 灌木權重調降試驗",
+    "weight": "weights/outputs_training_v5_experiments__shrub_weight_down_pilot.pth",
+    "sha256": "687308a32049bfbf2bd2a0e34fa67fc204753b7da4629c6fb5ce08404c843094",
+    "version_note": "選模分數對應 epoch 1",
+    "default_selected": false
+  },
+  {
+    "id": "stage_19",
+    "label": "v5 Level 2",
+    "weight": "weights/outputs_training_v5_level2.pth",
+    "sha256": "9c1149fdde21041447eb04995347af806713e5b2fdfb4393d6095d0bf8a2be4c",
+    "version_note": "選模分數對應 epoch 12",
+    "default_selected": true
+  }
+]

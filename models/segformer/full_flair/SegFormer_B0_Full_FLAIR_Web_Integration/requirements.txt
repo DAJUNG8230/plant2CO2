@@ -1,0 +1,6 @@
+# Exact versions verified on Windows Python3.11. Installed torch build:2.11.0+cu128.
+# Choose the correct CPU/CUDA torch wheel for the target machine; no training packages needed.
+torch==2.11.0
+transformers==5.22.0
+numpy==2.4.6
+Pillow==13.0.0

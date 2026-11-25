@@ -1,209 +1,79 @@
 # plant2CO2
 
-AI 植被辨識與碳匯估算系統。  
-目前包含 **Flask 網站、Label Studio 標註轉換、DeepLabV3+ 訓練與正式模型推論流程**。
+植被影像分割與碳匯情境估算專題，整合 DeepLabV3+、U-Net、PSPNet 與 SegFormer。
 
-## 系統流程
+本儲存庫收錄網站、DeepLab 訓練程式、小工具、模型索引與設定。
+大型模型權重、資料集、上傳影像、執行結果及本機備份不納入 Git；
+下載程式後請依 [模型說明](models/README.md) 放入權重。
 
-```text
-空拍 RGB 影像
-   ↓
-DeepLabV3+ semantic segmentation
-   ↓
-Background / Grassland / Barren
-   ↓
-土地覆蓋率
-   ↓
-GSD 面積換算
-   ↓
-碳匯估算
-   ↓
-Mask / Overlay / Web Dashboard
+## 首次安裝
+
+```powershell
+git clone https://github.com/DAJUNG8230/plant2CO2.git
+cd plant2CO2
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r web/requirements.txt
 ```
 
-## 專案結構
+歷史權重包含 Transformers 5 系列的參數命名。已驗證環境版本見
+[環境紀錄](docs/environment.md)，請在相容環境中使用提供的設定及權重。
 
-```text
-plant2CO2/
-├─ app.py
-├─ inference.py
-├─ requirements.txt
-├─ templates/
-│  └─ index.html
-├─ models/
-│  ├─ README.md
-│  └─ best_model.pth        # 本機訓練後放這裡，不提交 GitHub
-├─ uploads/
-│  └─ .gitkeep
-├─ outputs/
-│  └─ .gitkeep
-└─ training/
-   ├─ check_json.py
-   ├─ prepare_dataset.py
-   ├─ split_dataset.py
-   └─ train.py
+
+## 啟動網站
+
+雙擊 `start_web.bat`，開啟 http://127.0.0.1:5000 。
+也可以在此資料夾執行：
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app web.app run --host 127.0.0.1 --port 5000 --no-debugger --no-reload
 ```
 
-訓練資料、Label Studio JSON、虛擬環境與大型模型權重均由 `.gitignore` 排除。
+## 資料夾
 
-## 1. 建立 Python 環境
+| 資料夾 | 用途 |
+|---|---|
+| web | Flask 網頁、四模型推論、歷史版本比較、templates、static |
+| models | 四模型權重；catalog.json 記錄網站可用版本及 SHA256 |
+| training/deeplab/scripts | train.py、train_paper.py |
+| training/deeplab/data_preparation | 資料轉換、切分、FLAIR 前處理 |
+| training/deeplab/experiments | 實驗規劃、設定及灌木恢復訓練 |
+| training/deeplab/automation | 自動控制、checkpoint 保存、Level2／Level4 |
+| training/deeplab/monitoring | 訓練監控與 dashboard |
+| training/deeplab/evaluation | DeepLab checkpoint 評估 |
+| training/deeplab/docs | 訓練說明與操作指令 |
+| tools | data_checks、model_checks、evaluation、packaging、reports、poster |
+| data | datasets、original_images、annotations、manifests、evaluation_sets |
+| runs | 網站上傳／輸出、DeepLab 訓練紀錄、共同驗證、診斷結果 |
+| docs | 模型原始補件、專題報告、整理紀錄 |
+| releases | 已打包的可交付 ZIP |
+| archive | 歷次網站修改、原始壓縮檔、搬移前備份 |
+| tests | 網站與訓練程式測試 |
 
-Windows CMD：
+## 常用指令（從此資料夾執行）
 
-```bat
-python -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+```powershell
+.\.venv\Scripts\python.exe training/deeplab/scripts/train.py --help
+.\.venv\Scripts\python.exe training/deeplab/scripts/train_paper.py --help
+.\.venv\Scripts\python.exe training/deeplab/monitoring/monitor_v5.py --once
+.\.venv\Scripts\python.exe tools/poster/poster_batch_picker.py --help
+.\.venv\Scripts\python.exe tools/evaluation/evaluate_four_models_same_set.py --help
 ```
 
-## 2. 啟動網站
+訓練紀錄保留於 `runs/deeplab/<原實驗資料夾>/`；對應權重位於
+`models/deeplabv3plus/versions/runs/<原實驗資料夾>/`。
+`project_paths.py` 統一處理模組位置及紀錄／權重路徑，請與網站一起保留。
+FLAIR 資料前處理程式預設使用 `D:\FLAIR`；請依實際資料集位置調整。
 
-```bat
-python app.py
+舊版 ZIP、原始補件及歷史程式保留原樣，位於 releases、archive 及 docs/model_records。
+搬移紀錄及原程式備份在 archive/backups/reorganization_*。
+
+## 驗證
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests/web
+.\.venv\Scripts\python.exe -m unittest discover -s tests/training
 ```
 
-瀏覽器：
-
-```text
-http://127.0.0.1:5000
-```
-
-模型/裝置狀態：
-
-```text
-http://127.0.0.1:5000/api/status
-```
-
-## 3. 推論模式
-
-### 尚未有模型
-
-如果：
-
-```text
-models/best_model.pth
-```
-
-不存在，網站會使用 **Demo RGB segmentation**，方便先測試完整 UI 與 Flask 資料流。
-
-### 已有正式模型
-
-`inference.py` 已經完成 DeepLabV3+ 載入與推論。
-
-只要將 `training/train.py` 產生的 checkpoint 放到：
-
-```text
-models/best_model.pth
-```
-
-下一次分析時會自動：
-
-1. 載入 checkpoint
-2. 建立 DeepLabV3+ + ResNet50
-3. Resize / ImageNet Normalize
-4. GPU 可用時自動使用 CUDA
-5. 執行 semantic segmentation
-6. 將 logits resize 回原始影像尺寸
-7. 產生 class-index mask
-8. 產生彩色 Mask / Overlay
-9. 計算 Grassland / Barren / Background 百分比
-10. 計算植被面積與碳匯
-
-如果你在 Flask 執行期間替換 `best_model.pth`，程式也會根據檔案修改時間重新載入模型。
-
-## 4. Label Studio → Dataset
-
-將 Label Studio JSON 放在：
-
-```text
-export.json
-```
-
-原始影像放在：
-
-```text
-original_images/
-```
-
-類別：
-
-```text
-0 = Background
-1 = 草地 (Grassland)
-2 = 裸地 (Barren)
-```
-
-執行：
-
-```bat
-python training\check_json.py
-python training\prepare_dataset.py
-python training\split_dataset.py
-```
-
-輸出：
-
-```text
-dataset/
-├─ train/
-│  ├─ images/
-│  └─ masks/
-├─ val/
-│  ├─ images/
-│  └─ masks/
-└─ test/
-   ├─ images/
-   └─ masks/
-```
-
-## 5. 訓練 DeepLabV3+
-
-```bat
-python training\train.py
-```
-
-預設：
-
-- Model: DeepLabV3+
-- Encoder: ResNet50
-- Input: 512 × 512
-- Classes: 3
-- Loss: Cross Entropy + Dice
-- Optimizer: AdamW
-- Metric: IoU / foreground mIoU
-
-最佳 checkpoint：
-
-```text
-outputs_training/best_model.pth
-```
-
-訓練完成後複製：
-
-```bat
-copy outputs_training\best_model.pth models\best_model.pth
-```
-
-然後重新進入網站或直接再次按「開始 AI 分析」即可使用正式模型。
-
-## 6. 確認 GPU
-
-```bat
-python -c "import torch; print('CUDA:', torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
-```
-
-如果輸出：
-
-```text
-CUDA: True
-```
-
-則訓練與推論會使用 NVIDIA GPU。
-
-## 注意
-
-- `best_model.pth` 預設不提交 GitHub。
-- Demo segmentation 僅用來測試網站流程，不能拿來代表正式模型準確率。
-- GSD 與碳匯係數應使用專題最後確認的參數與研究依據。
-- 若資料為同一大型空拍影像切割出的相鄰 patch，正式評估建議按場景/田區分組後再切 Train / Val / Test，避免資料洩漏。
+2026-11-25 本機驗證：52 項測試通過；50 組歷史版本權重 SHA256 核對通過；
+四個主模型、SegFormer V3／V4 與 DeepLab 階段比較通過實際推論。
+上述推論驗證需要本機權重；GitHub 下載不包含權重。
