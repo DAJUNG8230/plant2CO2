@@ -23,7 +23,7 @@ import uuid
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 from PIL import Image, UnidentifiedImageError
-from model_versions import get_versions
+from model_versions import available_versions
 
 BASE = PROJECT_ROOT
 OUTPUT = BASE / 'runs/web/outputs'
@@ -36,9 +36,12 @@ MODEL_NAMES = {'deeplabv3plus': 'DeepLabV3+', 'pspnet': 'PSPNet', 'segformer': '
 
 
 def catalog():
-    legacy = json.loads((LIBRARY / 'catalog.json').read_text(encoding='utf8'))
+    legacy_path = LIBRARY / 'catalog.json'
+    legacy = json.loads(legacy_path.read_text(encoding='utf8')) if legacy_path.is_file() else []
     rows = {}
     for entry in legacy:
+        if not entry.get('enabled', True) or not entry.get('weight') or not (LIBRARY / entry['weight']).is_file():
+            continue
         row = dict(entry, model='deeplabv3plus', kind='legacy', enabled=True)
         if row['id'] == 'stage_01':
             row['default_selected'] = False
@@ -49,7 +52,7 @@ def catalog():
         'segformer': {'v3', 'official295', 'best'},
         'deeplabv3plus': {'best'},
     }
-    for entry in get_versions():
+    for entry in available_versions():
         if entry['model'] == 'deeplabv3plus' and entry['id'] != 'best':
             continue
         stage_id = entry['model'] + '--' + entry['id']
@@ -158,3 +161,4 @@ def run_stage(job, stage_id):
         return jsonify(message='此階段超過十分鐘，可縮小影像後重試。'), 504
     finally:
         worker_lock.release()
+

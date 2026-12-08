@@ -157,7 +157,6 @@ function showResult(stage, data) {
   card.append(preview, metrics, coverage);
 }
 function renderModel() {
-  if (!allStages.length) return;
   stages = allStages.filter(stage => stage.model === family());
   // Keep supplied experimental order and place the deployed best checkpoint last.
   stages = ["unet", "pspnet"].includes(family()) ? stages.sort((a,b) => a.timeline_order - b.timeline_order) : [...stages.filter(stage => stage.version !== "best"), ...stages.filter(stage => stage.version === "best")];
@@ -179,16 +178,20 @@ function renderModel() {
     const card = makeCard(stage);
     el("stageCards").append(card);
     if (results.has(stage.id)) showResult(stage, results.get(stage.id));
-    else card.querySelector(".card-status").textContent = stage.enabled ? "等待分析，可先切換查看其他已完成版本。" : (stage.format === "timeline_event" ? "歷程紀錄 · 整理與驗證，非新模型。" : "待補設定 · " + stage.version_note);
+    else card.querySelector(".card-status").textContent = "等待分析，可先切換查看其他已完成版本。";
   });
+  el("previousStage").disabled = true;
+  el("nextStage").disabled = stages.length < 2;
+  el("nativeLegend").replaceChildren();
+  el("timelineCurrent").textContent = "目前沒有可分析的版本";
   showStage(0);
   selectionCount();
-  status("已列出全部版本。分析後可拖曳時間軸切換，切換模型沿用同一張影像與參數。");
+  status(stages.length ? "僅列出可分析版本。分析後可拖曳時間軸切換，切換模型沿用同一張影像與參數。" : "目前沒有可分析的版本，請確認權重檔後重新整理。", !stages.length);
 }
 el("stageModel").onchange = renderModel;
 function setBusy(value) {
   busy = value;
-  el("stageModel").disabled = value;
+  el("stageModel").disabled = value || !allStages.length;
   document.querySelectorAll(".controls input,.stage-picker button").forEach(input => input.disabled = value);
   selectionCount();
   el("runStages").textContent = value ? "正在逐階段推論…" : "分析全部版本／重試";
@@ -261,7 +264,13 @@ el("runStages").onclick = async () => {
 (async () => {
   try {
     const data = await request("/api/training-stages?model=all");
-    allStages = data.stages;
+    allStages = data.stages.filter(stage => stage.enabled);
+    const select = el("stageModel");
+    for (const option of [...select.options]) {
+      if (!allStages.some(stage => stage.model === option.value)) option.remove();
+    }
+    select.disabled = !allStages.length;
     renderModel();
   } catch (error) {status(error.message, true);}
 })();
+
