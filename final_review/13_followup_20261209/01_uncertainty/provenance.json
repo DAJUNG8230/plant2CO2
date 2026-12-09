@@ -1,0 +1,11 @@
+{
+  "run": "/workspace/scratch/36575ccaaf79/work/plant2CO2_review/final_review/02_common_validation/reinference_selected",
+  "seed": 20261209,
+  "replicates": 5000,
+  "valid_images": 195,
+  "source_proxy_groups": 8,
+  "valid_pixels": 43430852,
+  "aggregate_confusion_matches_original": true,
+  "script_sha256": "f1da9f3ffbd40ad81603e18fff9999c8f7dfc7fd6daf48a0af83ff588cdcaf73",
+  "preexisting_prediction_sha256": "58bf08bbf5c327257c59c8ef326577b10081128fa847b2b1a642d8a8b60be16c"
+}
