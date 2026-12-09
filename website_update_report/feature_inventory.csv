@@ -1,0 +1,11 @@
+feature,base_tracked_implementation,round_status
+航空影像上傳,yes,preserved
+四模型選項,yes,preserved
+原圖MaskOverlay與滑軌,yes,preserved-source-contract
+模型評估資訊,yes,preserved
+六類分項統計,yes,ignore-and-mapping-gated
+四模型同頁比較,no,added-real-sequential-analysis
+文獻選區統計,no,added-original-ID-ROI-recalculation
+模型歷史版本,no,blocked-not-in-provided-main
+訓練時間軸,no,blocked-not-in-provided-main
+歷史類別切換,no,blocked-not-in-provided-main

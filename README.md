@@ -207,3 +207,9 @@ CUDA: True
 - Demo segmentation 僅用來測試網站流程，不能拿來代表正式模型準確率。
 - GSD 與碳匯係數應使用專題最後確認的參數與研究依據。
 - 若資料為同一大型空拍影像切割出的相鄰 patch，正式評估建議按場景/田區分組後再切 Train / Val / Test，避免資料洩漏。
+
+
+
+## Literature Carbon V2
+
+舊版面積乘單一情境係數已停用；歷史碳匯結果屬legacy情境法，不能作V2分項文獻量。新方法、限制與啟動指令見 [CARBON_LITERATURE.md](CARBON_LITERATURE.md) 及 [更新報告](website_update_report/UPDATE_REPORT.md)。不同碳庫不加總，未確認條件不計算。

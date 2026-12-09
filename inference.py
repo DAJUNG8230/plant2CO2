@@ -6,6 +6,7 @@ from PIL import Image
 import torch
 import torch.nn.functional as F
 import segmentation_models_pytorch as smp
+from carbon_literature import calculate_literature, canonical_mask
 
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
@@ -185,6 +186,7 @@ def _load_segformer(model_path):
 
     _PROCESSORS["segformer"] = processor
     _MODEL_META["segformer"] = {
+        "label_mapping_verified": bool(raw_id2label),
         "encoder": getattr(model.config, "model_type", "segformer"),
         "num_classes": NUM_CLASSES,
         "image_size": None,
@@ -294,12 +296,13 @@ def load_model(model_name):
     _MODELS[model_name] = model
     _MODEL_MTIMES[model_name] = mtime
     _MODEL_META[model_name] = {
+        "label_mapping_verified": isinstance(checkpoint, dict) and bool(checkpoint.get("class_names") or checkpoint.get("id2label")),
         "encoder": encoder,
         "num_classes": num_classes,
         "image_size": image_size,
         "best_miou": float(best_miou) if best_miou is not None else None,
         "checkpoint_path": str(model_path),
-        "id2label": {i: name for i, name in enumerate(class_names)},
+        "id2label": checkpoint.get("id2label") or {i: name for i, name in enumerate(class_names)},
     }
     return model
 
@@ -487,10 +490,12 @@ def predict_with_model(rgb, model_name):
 
 
 def _save_visuals(rgb, mask, output_dir, job_id, model_name):
-    if int(mask.max()) >= NUM_CLASSES:
+    valid = mask != 255
+    if not np.isin(mask, [0, 1, 2, 3, 4, 5, 255]).all():
         raise ValueError("模型輸出出現 0~5 以外的 class id")
 
-    color_mask = CLASS_COLORS[mask]
+    color_mask = np.full((*mask.shape, 3), 215, dtype=np.uint8)
+    color_mask[valid] = CLASS_COLORS[mask[valid]]
     mask_filename = f"{job_id}_{model_name}_mask.png"
     overlay_filename = f"{job_id}_{model_name}_overlay.png"
 
@@ -506,8 +511,8 @@ def _save_visuals(rgb, mask, output_dir, job_id, model_name):
 
 
 def _build_class_stats(mask, id2label):
-    counts = np.bincount(mask.reshape(-1), minlength=NUM_CLASSES)
-    total = int(mask.size)
+    counts = np.bincount(mask[mask != 255].reshape(-1), minlength=NUM_CLASSES)
+    total = int((mask != 255).sum())
     stats = []
 
     for class_id in range(NUM_CLASSES):
@@ -559,8 +564,8 @@ def analyze_image(
     output_dir,
     job_id,
     gsd_cm_per_pixel,
-    carbon_coefficient,
     model_name="deeplabv3plus",
+    site_conditions=None,
 ):
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -582,7 +587,7 @@ def analyze_image(
 
     class_stats, counts = _build_class_stats(mask, id2label)
 
-    total_pixels = int(mask.size)
+    total_pixels = int((mask != 255).sum())
     vegetation_pixels = int(
         sum(counts[i] for i in VEGETATION_CLASS_IDS)
     )
@@ -592,21 +597,39 @@ def analyze_image(
         else 0.0
     )
 
-    meters_per_pixel = gsd_cm_per_pixel / 100.0
-    vegetation_area_m2 = (
-        vegetation_pixels * (meters_per_pixel ** 2)
-    )
-    carbon_sink = vegetation_area_m2 * carbon_coefficient
+    literature = None
+    if meta.get('label_mapping_verified'):
+        try:
+            literature = calculate_literature(mask, gsd_cm_per_pixel, id2label, site_conditions)
+        except ValueError as exc:
+            if '映射' not in str(exc):
+                raise
+    if literature is None:
+        literature = {'classes': [], 'mapping_verified': False,
+                      'annual_total_kg_co2': None, 'vegetation_area_m2': None,
+                      'message': '模型類別映射待確認；文獻分析不計算。', 'total_status': 'mapping_unverified'}
+    vegetation_area_m2 = literature.get('vegetation_area_m2')
+    if literature.get('mapping_verified'):
+        class_stats, counts = _build_class_stats(canonical_mask(mask, id2label), dict(enumerate(CLASS_NAMES)))
+        vegetation_pixels = literature['vegetation_pixels']
+        vegetation_pct = literature['vegetation_pct']
+    for stat in class_stats:
+        stat['area_m2'] = None
+        if literature.get('mapping_verified'):
+            row = next((r for r in literature['classes'] if r['class_id'] == stat['id']), None)
+            if row: stat['area_m2'] = row['projection_area_m2']
 
     mask_filename, overlay_filename = _save_visuals(
         rgb,
-        mask,
+        canonical_mask(mask, id2label) if literature.get('mapping_verified') else mask,
         output_dir,
         job_id,
         model_name,
     )
 
     config = MODEL_CONFIG[model_name]
+    class_id_filename = f'{job_id}_{model_name}_class_ids.png'
+    Image.fromarray(mask).save(output_dir / class_id_filename)
 
     return {
         "mode": "model",
@@ -621,14 +644,14 @@ def analyze_image(
         "width": image.width,
         "height": image.height,
         "gsd_cm_per_pixel": gsd_cm_per_pixel,
-        "carbon_coefficient": carbon_coefficient,
         "vegetation_pixels": vegetation_pixels,
         "vegetation_pct": round(vegetation_pct, 4),
-        "vegetation_area_m2": round(vegetation_area_m2, 4),
-        "carbon_sink_kg_co2e": round(carbon_sink, 4),
-        "carbon_sink_kg_co2e_per_year": round(carbon_sink, 4),
-        "carbon_method": "area_times_annual_coefficient",
-        "carbon_formula": "vegetation_area_m2 × carbon_coefficient_kg_co2e_m2_year",
+        "vegetation_area_m2": vegetation_area_m2,
+        "literature_analysis": literature,
+        "carbon_method": "literature_by_class_v2_non_additive",
+        "class_id_mask_filename": class_id_filename,
+        "label_mapping_verified": literature.get('mapping_verified', False),
         "mask_filename": mask_filename,
         "overlay_filename": overlay_filename,
     }
+

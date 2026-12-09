@@ -1,0 +1,94 @@
+127.0.0.1 - - [10/Dec/2026 01:10:37] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:37] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:37] "GET /api/literature/sources HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:37] "GET /static/literature.js HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:39] "POST /api/analyze HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:41] "POST /api/analyze HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 01:10:42] "POST /api/analyze HTTP/1.1" 200 -
+[2026-12-10 01:10:44,000] ERROR in app: Analysis failed
+Traceback (most recent call last):
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/app.py", line 101, in analyze
+    result = analyze_image(
+             ^^^^^^^^^^^^^^
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/inference.py", line 578, in analyze_image
+    mask = predict_with_model(rgb, model_name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/inference.py", line 484, in predict_with_model
+    return _predict_segformer(rgb)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/inference.py", line 329, in _predict_segformer
+    model = load_model("segformer")
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/inference.py", line 248, in load_model
+    model = _load_segformer(model_path)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/36575ccaaf79/work/plant2CO2_literature_v2/inference.py", line 148, in _load_segformer
+    raise FileNotFoundError(
+FileNotFoundError: SegFormer 資料夾缺少 config.json 或 preprocessor_config.json
+127.0.0.1 - - [10/Dec/2026 01:10:44] "[35m[1mPOST /api/analyze HTTP/1.1[0m" 500 -
+[
+  {
+    "route": "/",
+    "status": 200,
+    "bytes": 15965,
+    "kind": "actual HTTP route"
+  },
+  {
+    "route": "/api/status",
+    "status": 200,
+    "bytes": 1253,
+    "kind": "actual HTTP route"
+  },
+  {
+    "route": "/api/literature/sources",
+    "status": 200,
+    "bytes": 8570,
+    "kind": "actual HTTP route"
+  },
+  {
+    "route": "/static/literature.js",
+    "status": 200,
+    "bytes": 10461,
+    "kind": "actual HTTP route"
+  },
+  {
+    "model": "unet",
+    "status": 200,
+    "success": true,
+    "message": null,
+    "literature_status": "mapping_unverified",
+    "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/plant2CO2_four_model_weights/models/unet_best.pth",
+    "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+    "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+  },
+  {
+    "model": "deeplabv3plus",
+    "status": 200,
+    "success": true,
+    "message": null,
+    "literature_status": "not_additive",
+    "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/plant2CO2_four_model_weights/models/deeplabv3plus_best.pth",
+    "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+    "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+  },
+  {
+    "model": "pspnet",
+    "status": 200,
+    "success": true,
+    "message": null,
+    "literature_status": "mapping_unverified",
+    "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/plant2CO2_four_model_weights/models/best_pnet.pth",
+    "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+    "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+  },
+  {
+    "model": "segformer",
+    "status": 500,
+    "success": false,
+    "message": "分析失敗：SegFormer 資料夾缺少 config.json 或 preprocessor_config.json",
+    "literature_status": null,
+    "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/final_segformer/SegFormer_B0_Full_FLAIR_Web_Integration",
+    "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+    "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+  }
+]

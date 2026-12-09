@@ -1,0 +1,148 @@
+{
+  "schema_version": 2,
+  "display_unit": "kg CO2/m2/year",
+  "conversion": "Mg C/ha * 0.1 * 44/12; kg C/m2 * 44/12",
+  "references": {
+    "grass": {
+      "class_id": 2,
+      "class_name": "草本／已確認都市草坪",
+      "authors": [
+        "Corey Flude",
+        "Alexandra Ficht",
+        "Frydda Sandoval",
+        "Eric Lyons"
+      ],
+      "year": 2022,
+      "title": "Development of an Urban Turfgrass and Tree Carbon Calculator for Northern Temperate Climates",
+      "doi": "10.3390/su141912423",
+      "url": "https://doi.org/10.3390/su141912423",
+      "original_values": [
+        "0.59",
+        "3.82"
+      ],
+      "original_unit": "Mg C/ha/year",
+      "area_basis": "實際草坪土地面積，不自動等同任意草本投影面積",
+      "carbon_pool": "土壤有機碳累積；未扣完整維護隱含碳成本",
+      "location": "§3.1；Table 2（HTML全文核對；PDF頁碼尚未取得）",
+      "conditions": "北方溫帶都市草坪的條件參考；物種、管理、土齡及維護排放需另確認",
+      "verification": "正文區間核對；表2另有5.10及0.32–5.54，不是完整文獻界限或信賴區間",
+      "allow_calculation": true,
+      "converted_coefficient_min_kg_co2_m2_year": "0.2163333333333333333333333334",
+      "converted_coefficient_max_kg_co2_m2_year": "1.400666666666666666666666667",
+      "converted_values_note": "供檢視的衍生值；執行時計算仍由原始C數值與44/12產生，不使用顯示四捨五入值。",
+      "allow_formal_site_carbon_claim": false
+    },
+    "shrub": {
+      "class_id": 3,
+      "class_name": "灌木",
+      "authors": [
+        "Qiutan Ren",
+        "Lingling Zhang",
+        "Zhilan Yang",
+        "Mengting Zhang",
+        "Mengqi Wei",
+        "Honglin Zhang",
+        "Ang Li",
+        "Rong Shi",
+        "Peihao Song",
+        "Shidong Ge"
+      ],
+      "year": 2025,
+      "title": "Multi-Criteria Plant Clustering for Carbon-Centric Urban Forestry: Enhancing Sequestration Potential Through Adaptive Species Selection in the Zhengzhou Metropolitan Area, China",
+      "doi": "10.3390/f16030536",
+      "url": "https://doi.org/10.3390/f16030536",
+      "original_values": [
+        "0.2"
+      ],
+      "original_unit": "kg C/m2/year",
+      "area_basis": "模型物種種植面積；未證明等同AI灌木投影面積",
+      "carbon_pool": "模型估計灌木地上生物量碳累積，借用同科樹木CS/CSE比例",
+      "location": "§2.3.2 Eq.2；§3.1 Figure 4 i,j（HTML全文核對；PDF頁碼待取得）",
+      "conditions": "鄭州都會區都市灌木，需物種、尺寸、株數與種植面積",
+      "verification": "0.2出現在71.84%樣本敘述，不能視為全部灌木通用平均；面積適用性不足",
+      "allow_calculation": false,
+      "converted_coefficient_min_kg_co2_m2_year": "0.7333333333333333333333333334",
+      "converted_coefficient_max_kg_co2_m2_year": "0.7333333333333333333333333334",
+      "converted_values_note": "供檢視的衍生值；執行時計算仍由原始C數值與44/12產生，不使用顯示四捨五入值。",
+      "allow_formal_site_carbon_claim": false
+    },
+    "trees": {
+      "class_id": 4,
+      "class_name": "樹木",
+      "authors": [
+        "David J. Nowak",
+        "Eric J. Greenfield",
+        "Robert E. Hoehn",
+        "Elizabeth Lapoint"
+      ],
+      "year": 2013,
+      "title": "Carbon storage and sequestration by trees in urban and community areas of the United States",
+      "doi": "10.1016/j.envpol.2013.03.019",
+      "url": "https://doi.org/10.1016/j.envpol.2013.03.019",
+      "original_values": [
+        "0.205"
+      ],
+      "original_unit": "kg C/m2/year",
+      "area_basis": "樹冠覆蓋投影面積 tree cover",
+      "carbon_pool": "全樹生物量年度淨固碳：生長扣死亡/腐朽；非完整維護排放收支",
+      "location": "PDF第3頁／期刊p.231 Results；Table 2在期刊p.232；§2.3–2.5",
+      "conditions": "美國都市樣本參考，非台灣/法國普適實測係數；須確認可比情境與樹冠面積基準",
+      "verification": "官方USDA八頁PDF已核對；0.205為樣本平均，國家尺度季節調整後淨值另為0.226，不混用",
+      "allow_calculation": true,
+      "converted_coefficient_min_kg_co2_m2_year": "0.7516666666666666666666666667",
+      "converted_coefficient_max_kg_co2_m2_year": "0.7516666666666666666666666667",
+      "converted_values_note": "供檢視的衍生值；執行時計算仍由原始C數值與44/12產生，不使用顯示四捨五入值。",
+      "allow_formal_site_carbon_claim": false
+    },
+    "annual": {
+      "class_id": 5,
+      "class_name": "已確認一年生作物",
+      "authors": [
+        "IPCC"
+      ],
+      "year": 2019,
+      "title": "2019 Refinement to the 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Volume 4, Chapter 5: Cropland",
+      "doi": null,
+      "url": "https://www.ipcc-tfi.iges.or.jp/public/2019rf/pdf/4_Volume4/19R_V4_Ch05_Cropland.pdf",
+      "original_values": [
+        "0"
+      ],
+      "original_unit": "Mg C/ha/year",
+      "area_basis": "符合條件的實際作物地塊土地面積，非僅栽培植被像素",
+      "carbon_pool": "IPCC條件下年度生物量碳庫淨變化，非光合作用吸收、非土壤碳",
+      "location": "§5.3.1.1；p.5.39",
+      "conditions": "年度生物量生長與收穫損失相抵；不適用土地轉用初年或未收穫多年累積",
+      "verification": "官方章節可讀全文快取核對；直接PDF下載不可用",
+      "allow_calculation": true,
+      "converted_coefficient_min_kg_co2_m2_year": "0E-28",
+      "converted_coefficient_max_kg_co2_m2_year": "0E-28",
+      "converted_values_note": "供檢視的衍生值；執行時計算仍由原始C數值與44/12產生，不使用顯示四捨五入值。",
+      "allow_formal_site_carbon_claim": false
+    },
+    "apple": {
+      "class_id": 5,
+      "class_name": "已確認溫帶蘋果園",
+      "authors": [
+        "IPCC"
+      ],
+      "year": 2019,
+      "title": "2019 Refinement to the 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Volume 4, Chapter 5: Cropland",
+      "doi": null,
+      "url": "https://www.ipcc-tfi.iges.or.jp/public/2019rf/pdf/4_Volume4/19R_V4_Ch05_Cropland.pdf",
+      "original_values": [
+        "0.43"
+      ],
+      "original_unit": "Mg C/ha/year",
+      "area_basis": "符合條件的實際作物地塊土地面積，非僅栽培植被像素",
+      "carbon_pool": "地上生物量增長G；非完整年度淨固碳",
+      "location": "Table 5.3；p.5.12",
+      "conditions": "溫帶多年生單作果園 e.g. apple；表列成熟/收穫週期20±42%年；G=0.43±46%；未扣移除損失",
+      "verification": "官方章節可讀全文快取核對；直接PDF下載不可用",
+      "allow_calculation": true,
+      "converted_coefficient_min_kg_co2_m2_year": "0.1576666666666666666666666667",
+      "converted_coefficient_max_kg_co2_m2_year": "0.1576666666666666666666666667",
+      "converted_values_note": "供檢視的衍生值；執行時計算仍由原始C數值與44/12產生，不使用顯示四捨五入值。",
+      "allow_formal_site_carbon_claim": false
+    }
+  }
+}

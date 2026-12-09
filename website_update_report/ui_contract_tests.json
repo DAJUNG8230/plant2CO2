@@ -1,0 +1,1 @@
+{"passed":true,"kind":"shipped JS DOM/API-fixture contract; NOT browser screenshot or real-model validation","checks":["four model shared scale/site","no arbitrary coefficient","six rows","new image clears confirmations/results/scale","model switch","ROI clears land areas","reset","late response cannot populate another image"]}

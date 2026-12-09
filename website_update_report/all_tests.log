@@ -1,0 +1,50 @@
+test_all_ignore_has_no_coverage_or_reference (test_carbon_literature.CarbonLiteratureTests.test_all_ignore_has_no_coverage_or_reference) ... ok
+test_annual_crop_zero_has_scope (test_carbon_literature.CarbonLiteratureTests.test_annual_crop_zero_has_scope) ... ok
+test_apple_growth_not_total_sink (test_carbon_literature.CarbonLiteratureTests.test_apple_growth_not_total_sink) ... ok
+test_coefficients_are_not_rounded_for_calculation (test_carbon_literature.CarbonLiteratureTests.test_coefficients_are_not_rounded_for_calculation) ... ok
+test_crop_confirmation_required (test_carbon_literature.CarbonLiteratureTests.test_crop_confirmation_required) ... ok
+test_flair_pixel_area (test_carbon_literature.CarbonLiteratureTests.test_flair_pixel_area) ... ok
+test_grass_does_not_automatically_use_pixels (test_carbon_literature.CarbonLiteratureTests.test_grass_does_not_automatically_use_pixels) ... ok
+test_grass_range_and_actual_land_area (test_carbon_literature.CarbonLiteratureTests.test_grass_range_and_actual_land_area) ... ok
+test_gsd_square (test_carbon_literature.CarbonLiteratureTests.test_gsd_square) ... ok
+test_historical_merged_labels (test_carbon_literature.CarbonLiteratureTests.test_historical_merged_labels) ... ok
+test_historical_permuted_labels (test_carbon_literature.CarbonLiteratureTests.test_historical_permuted_labels) ... ok
+test_ignore_is_excluded (test_carbon_literature.CarbonLiteratureTests.test_ignore_is_excluded) ... ok
+test_invalid_scale (test_carbon_literature.CarbonLiteratureTests.test_invalid_scale) ... ok
+test_invalid_site_conditions (test_carbon_literature.CarbonLiteratureTests.test_invalid_site_conditions) ... ok
+test_land_area_must_fit_valid_region (test_carbon_literature.CarbonLiteratureTests.test_land_area_must_fit_valid_region) ... ok
+test_no_additive_total_even_with_multiple_confirmations (test_carbon_literature.CarbonLiteratureTests.test_no_additive_total_even_with_multiple_confirmations) ... ok
+test_non_integer_mask_rejected (test_carbon_literature.CarbonLiteratureTests.test_non_integer_mask_rejected) ... ok
+test_rgb_mask_rejected (test_carbon_literature.CarbonLiteratureTests.test_rgb_mask_rejected) ... ok
+test_roi_and_full_image_same_formula (test_carbon_literature.CarbonLiteratureTests.test_roi_and_full_image_same_formula) ... ok
+test_shrub_candidate_disabled (test_carbon_literature.CarbonLiteratureTests.test_shrub_candidate_disabled) ... ok
+test_six_class_counts (test_carbon_literature.CarbonLiteratureTests.test_six_class_counts) ... ok
+test_tree_area_basis_required (test_carbon_literature.CarbonLiteratureTests.test_tree_area_basis_required) ... ok
+test_tree_confirmation_required (test_carbon_literature.CarbonLiteratureTests.test_tree_confirmation_required) ... ok
+test_tree_example (test_carbon_literature.CarbonLiteratureTests.test_tree_example) ... ok
+test_unknown_crop_is_not_zero (test_carbon_literature.CarbonLiteratureTests.test_unknown_crop_is_not_zero) ... ok
+test_unknown_scale_does_not_assume_flair (test_carbon_literature.CarbonLiteratureTests.test_unknown_scale_does_not_assume_flair) ... ok
+test_unknown_values_never_become_zero (test_carbon_literature.CarbonLiteratureTests.test_unknown_values_never_become_zero) ... ok
+test_unmapped_historical_label_rejected (test_carbon_literature.CarbonLiteratureTests.test_unmapped_historical_label_rejected) ... ok
+test_arbitrary_old_coefficient_rejected (test_literature_api.LiteratureAPITests.test_arbitrary_old_coefficient_rejected) ... ok
+test_conditions_do_not_leak_between_uploads (test_literature_api.LiteratureAPITests.test_conditions_do_not_leak_between_uploads) ... ok
+test_home_keeps_original_slider_and_green_theme (test_literature_api.LiteratureAPITests.test_home_keeps_original_slider_and_green_theme) ... ok
+test_invalid_json_conditions (test_literature_api.LiteratureAPITests.test_invalid_json_conditions) ... ok
+test_invalid_selection_rejected (test_literature_api.LiteratureAPITests.test_invalid_selection_rejected) ... ok
+test_nan_scale_rejected (test_literature_api.LiteratureAPITests.test_nan_scale_rejected) ... ok
+test_no_default_scale_for_unknown_image (test_literature_api.LiteratureAPITests.test_no_default_scale_for_unknown_image) ... ok
+test_no_old_co2e_total (test_literature_api.LiteratureAPITests.test_no_old_co2e_total) ... ok
+test_old_scenario_rejected (test_literature_api.LiteratureAPITests.test_old_scenario_rejected) ... ok
+test_original_flair_requires_explicit_confirmation_and_shape (test_literature_api.LiteratureAPITests.test_original_flair_requires_explicit_confirmation_and_shape) ... ok
+test_original_mask_overlay_routes_and_raw_ids (test_literature_api.LiteratureAPITests.test_original_mask_overlay_routes_and_raw_ids) ... ok
+test_recalculation_uses_saved_id_mask (test_literature_api.LiteratureAPITests.test_recalculation_uses_saved_id_mask) ... ok
+test_selection_counts_only_original_coordinate_roi (test_literature_api.LiteratureAPITests.test_selection_counts_only_original_coordinate_roi) ... ok
+test_single_and_four_model_calculation_identical_on_identical_masks (test_literature_api.LiteratureAPITests.test_single_and_four_model_calculation_identical_on_identical_masks) ... ok
+test_sources_have_traceable_units_and_shrub_gate (test_literature_api.LiteratureAPITests.test_sources_have_traceable_units_and_shrub_gate) ... ok
+test_unknown_analysis_not_reused (test_literature_api.LiteratureAPITests.test_unknown_analysis_not_reused) ... ok
+test_unknown_label_blocks_carbon_not_upload (test_literature_api.LiteratureAPITests.test_unknown_label_blocks_carbon_not_upload) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 0.200s
+
+OK

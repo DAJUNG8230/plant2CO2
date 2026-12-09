@@ -1,0 +1,13 @@
+{
+  "base_commit": "eef71866abf760cd4d5aa5bbf688b9a142415acd",
+  "unchanged_AST": [
+    "_build_smp_model",
+    "_prepare_tensor",
+    "_predict_segformer",
+    "_tile_positions",
+    "_make_tile_weight",
+    "_predict_tiled_smp",
+    "predict_with_model"
+  ],
+  "note": "Only source-level predictor preservation; not full UI acceptance"
+}

@@ -32,12 +32,11 @@
     <div class="drop" id="drop"><input id="file" type="file" accept="image/png,image/jpeg" hidden><strong>拖曳圖片至此或點擊選擇</strong><span class="muted">RGB aerial image</span></div>
     <div class="fields">
       <div class="field"><label>模型</label><select id="model"><option value="deeplabv3plus">DeepLabV3+ · ResNet50</option><option value="unet">U-Net · ResNet50</option><option value="segformer">SegFormer · MiT-B0</option><option value="pspnet">PSPNet · ResNet50</option></select></div>
-      <div class="field"><label>GSD（cm / pixel）</label><input id="gsd" type="number" min="0.1" step="0.1" value="5.0"></div>
-      <div class="field"><label>碳匯係數情境</label><select id="coeffPreset"><option value="0.40">草生栽培參考中值 · 0.40</option><option value="0.35">耕作田區參考中值 · 0.35</option><option value="0.235">果園草生參考中值 · 0.235</option><option value="custom">自訂係數</option></select></div>
-      <div class="field"><label>碳匯係數（kg CO₂e / m² / 年）</label><input id="coeff" type="number" min="0" step="0.001" value="0.40"></div>
+      <div class="field"><label>GSD（cm / pixel）</label><input id="gsd" type="number" min="0.1" step="0.1" placeholder="請輸入有依據的實際GSD"></div>
+      <div class="field"><label for="scaleSource">影像尺度來源</label><select id="scaleSource"><option value="manual">自行提供實際GSD／尚未確認</option><option value="original_flair_confirmed">我確認是原始未縮放FLAIR 512×512（20 cm/px）</option></select></div>
       <div class="field"><label>狀態</label><input id="mode" value="等待分析" disabled></div>
     </div>
-    <div class="actions"><button class="btn primary" id="analyze" disabled>開始 AI 分析</button><button class="btn secondary" id="reset">清除</button></div>
+    <div class="actions"><button class="btn primary" id="analyze" disabled>開始 AI 分析</button><button class="btn secondary" id="reset">清除</button><button class="btn secondary" id="compareFour" disabled>四模型同圖分析</button></div>
     <div class="progress hidden" id="progress"><div id="progressFill"></div></div>
   </div>
 
@@ -70,7 +69,7 @@
 <section class="kpis">
   <div class="card kpi"><span>植被覆蓋率</span><strong id="vegRate">—</strong></div>
   <div class="card kpi"><span>植被面積</span><strong id="vegArea">—</strong></div>
-  <div class="card kpi"><span>預估年碳匯</span><strong id="carbon">—</strong></div>
+  <div class="card kpi"><span>年度文獻參考量（分項）</span><strong id="carbon">—</strong></div>
   <div class="card kpi"><span>推論時間</span><strong id="time">—</strong></div>
 </section>
 
@@ -85,39 +84,35 @@
     <p><b>Encoder：</b><span id="encoderName">—</span></p>
     <p><b>Classes：</b><span id="classesInfo">6 Classes</span></p>
     <p><b>Validation mIoU：</b><span id="miou">待正式模型填入</span></p>
-    <p class="muted" id="note">目前若沒有 best_model.pth，會由後端展示推論產生結果。</p>
+    <p class="muted" id="note">僅顯示實際模型推論；權重或類別映射缺失時明確回報。</p>
   </div>
 </section>
 
-<section class="card method">
-  <h3>碳匯估算方法與資料來源</h3>
-  <div class="method-grid">
-    <div class="formula">
-      <b>1. 植被面積</b>
-      <code>植被面積 (m²) = 植被像素數 × (GSD_cm / 100)²</code>
-      <span class="muted">植被像素為 Herbaceous、Shrub、Trees、Cultivated 四類加總。</span>
+<section class="card method" id="literaturePanel">
+  <h3>文獻固碳分析</h3>
+  <p class="muted">各碳庫分項呈現；未知值不以0代替。係數不可自行修改，場址確認只適用本張影像。</p>
+  <p id="literatureMessage">目前提供各類文獻固碳參考量，完整年度碳匯總量尚待場址資料確認。</p>
+  <details><summary>場址適用條件與計算面積</summary>
+    <div class="fields">
+      <div class="field"><label><input id="grassConfirmed" type="checkbox">已確認為適用的都市草坪土壤累積參考情境</label><label>實際草坪土地面積（m²，非自動取草本像素）</label><input id="grassArea" type="number" min="0" step="any" placeholder="待確認"></div>
+      <div class="field"><label><input id="treesConfirmed" type="checkbox">已確認採用美國都市樹木條件參考，了解非本地實測</label><label><input id="treeBasisConfirmed" type="checkbox">已確認樹冠投影面積與文獻tree cover分母相符</label></div>
+      <div class="field"><label>已確認的作物類型</label><select id="cropType"><option value="unknown">尚未確認</option><option value="annual">一年生作物：年度生物量淨變化預設0</option><option value="temperate_apple">溫帶蘋果園：地上生物量增長參考</option></select><label><input id="cropConfirmed" type="checkbox">已核對土地、氣候、週期與文獻條件</label></div>
+      <div class="field"><label>本範圍內實際作物地塊面積（m²）</label><input id="cropArea" type="number" min="0" step="any" placeholder="待確認"></div>
     </div>
-    <div class="formula">
-      <b>2. 年碳匯估算</b>
-      <code>年碳匯 (kg CO₂e/年) = 植被面積 (m²) × 碳匯係數 (kg CO₂e/m²/年)</code>
-      <span class="muted">1 Mg CO₂e/ha/年 = 0.1 kg CO₂e/m²/年。</span>
-    </div>
-    <div class="formula">
-      <b>3. 係數參考</b>
-      <div class="muted">農業部資料指出：草生栽培約 1–7 Mg CO₂e/ha/年（0.1–0.7 kg/m²/年）；水稻、雜糧等耕作田區約 3–4 Mg CO₂e/ha/年（0.3–0.4 kg/m²/年）；另有果園草生研究約 1.1–3.6 Mg CO₂e/ha/年。</div>
-    </div>
-    <div class="formula sources">
-      <b>4. 官方來源</b>
-      <p><a href="https://kmweb.moa.gov.tw/knowledgebase.php?func=&id=427194&keyword=&type=12717" target="_blank" rel="noopener">農業部｜土壤碳匯效益</a></p>
-      <p><a href="https://kmweb.moa.gov.tw/knowledgebase.php?func=&id=420283&keyword=&type=13296" target="_blank" rel="noopener">農業部｜農地土壤碳匯管理方法與效益</a></p>
-      <p><a href="https://enews.moenv.gov.tw/moenv-news/zh-tw/News/2502" target="_blank" rel="noopener">環境部｜改進農業土壤管理方法學</a></p>
-      <p><a href="https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/4_Volume4/V4_06_Ch6_Grassland.pdf" target="_blank" rel="noopener">IPCC 2006 Guidelines｜Grassland</a></p>
-    </div>
-  </div>
-  <div class="notice">目前網站採「面積 × 年碳匯係數」做研究型估算；係數會受植被類型、土壤、氣候與管理方式影響，不能直接視為碳權查驗結果。若取得實測土壤有機碳變化，可再依 IPCC / 環境部方法學改用碳庫變化法，並以 44/12 將 C 轉換為 CO₂e。</div>
+    <p class="muted">草坪、果園採實際地塊面積；不能用分類結果自動推定。灌木候選值暫不啟用。一年生作物0只指特定條件的生物量碳庫淨變化。</p>
+  </details>
+  <details><summary>文獻分析選區（原圖像素座標）</summary><p class="muted">所有已完成模型使用相同選區；更換選區後須重新確認場址面積。</p>
+    <div class="fields"><div class="field"><label>X</label><input id="roiX" type="number" min="0" step="1" placeholder="留空為全圖"></div><div class="field"><label>Y</label><input id="roiY" type="number" min="0" step="1"></div><div class="field"><label>寬度</label><input id="roiW" type="number" min="1" step="1"></div><div class="field"><label>高度</label><input id="roiH" type="number" min="1" step="1"></div></div>
+  </details>
+  <div class="actions"><button id="refreshLiterature" class="btn secondary">依目前條件重新計算</button></div>
+  <div style="overflow-x:auto"><table class="lit-table"><thead><tr><th>類別</th><th>像素數</th><th>覆蓋率</th><th>投影面積 m²</th><th>文獻係數 kg CO2/m²/年</th><th>計算面積 m²</th><th>年度參考量 kg CO2/年</th></tr></thead><tbody id="literatureRows"></tbody></table></div>
+  <details id="literatureSources"><summary>計算公式與文獻來源</summary><p>A_i=N_i×(GSD_cm/100)²；C_i=B_i×r_i。1 Mg C/ha=0.1 kg C/m²；CO2=C×44/12。B_i須符合各來源面積分母。</p><div id="sourceDetails">文獻資料載入中</div></details>
+  <div class="notice">草坪土壤碳、全樹淨生物量固碳與作物地上增長不是同一碳庫與收支定義，不無條件加總。此處不是實測碳匯、完整CO2e盤查或認證碳權。</div>
 </section>
+<section class="card method" id="fourModelPanel"><h3>四模型同圖文獻分析</h3><p class="muted">相同影像、GSD及場址資訊；只有實際成功推論的模型會顯示結果。</p><div id="fourModelResults"></div></section>
+<style>.lit-table{width:100%;border-collapse:collapse;font-size:13px;margin:16px 0}.lit-table th,.lit-table td{padding:9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.lit-table th{color:var(--gd)}.field input[type=checkbox]{width:auto}.lit-error{color:#9a3412}.lit-model{border-top:1px solid var(--line);padding-top:12px}</style>
 
-<div class="footer">plant2CO2 · Flask + PyTorch semantic segmentation dashboard</div>
+<div class="footer">plant2CO2 | Literature Carbon V2 · commit {{ build_commit }} · src {{ build_fingerprint }}</div>
 </div>
 
 <script>
@@ -159,42 +154,8 @@ function load(f){
   document.getElementById('meta').textContent='檔案：'+f.name;
 }
 function pct(n){return Number(n).toFixed(1)+'%'}function num(n){return Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2})}
-const coeffPreset=document.getElementById('coeffPreset'),coeffInput=document.getElementById('coeff');
-coeffPreset.onchange=()=>{if(coeffPreset.value!=='custom'){coeffInput.value=coeffPreset.value;coeffInput.readOnly=true}else{coeffInput.readOnly=false;coeffInput.focus()}};
-coeffInput.readOnly=true;
-analyze.onclick=async()=>{
-  if(!currentFile)return;
-  analyze.disabled=true;
-  const p=document.getElementById('progress'),pf=document.getElementById('progressFill');p.classList.remove('hidden');pf.style.width='35%';document.getElementById('mode').value='分析中...';
-  const fd=new FormData();fd.append('image',currentFile);fd.append('model',document.getElementById('model').value);fd.append('gsd',document.getElementById('gsd').value);fd.append('carbon_coefficient',document.getElementById('coeff').value);
-  try{
-    const r=await fetch('/api/analyze',{method:'POST',body:fd});pf.style.width='80%';const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||'分析失敗');
-    urls.mask=d.mask_url+'?t='+Date.now();urls.overlay=d.overlay_url+'?t='+Date.now();
-    document.getElementById('vegRate').textContent=pct(d.vegetation_pct);
-    document.getElementById('vegArea').textContent=num(d.vegetation_area_m2)+' m²';
-    document.getElementById('carbon').textContent=num(d.carbon_sink_kg_co2e_per_year ?? d.carbon_sink_kg_co2e)+' kg CO₂e/年';
-    document.getElementById('time').textContent=Number(d.inference_time).toFixed(2)+' s';
-    document.getElementById('mode').value=d.mode==='model'?'正式模型':'展示推論';
-    document.getElementById('modelName').textContent=d.model||'—';
-    document.getElementById('encoderName').textContent=d.encoder||'—';
-    document.getElementById('note').textContent=d.mode==='model'?(d.model+' 模型推論完成'):'模型尚未載入';
-    const classesInfo=document.getElementById('classesInfo');
-    const dynamic=document.getElementById('dynamicClasses');
-    dynamic.innerHTML='';
-    classesInfo.textContent=(d.num_classes||6)+' Classes';
-    if(Array.isArray(d.class_stats)){
-      d.class_stats.forEach(cls=>{
-        const row=document.createElement('div');
-        row.className='bar';
-        row.innerHTML='<div class="barhead"><b>'+cls.id+' · '+cls.label+(cls.is_vegetation?' 🌿':'')+'</b><span>'+pct(cls.pct)+'</span></div><div class="track"><div class="fill" style="width:'+cls.pct+'%;background:'+cls.color+'"></div></div>';
-        dynamic.appendChild(row);
-      });
-    }
-    if(d.validation_miou!=null)document.getElementById('miou').textContent=pct(d.validation_miou*100);
-    pf.style.width='100%';updateCompareImage();
-  }catch(e){alert(e.message);document.getElementById('mode').value='分析失敗'}finally{setTimeout(()=>p.classList.add('hidden'),700);analyze.disabled=false}
-};
 document.getElementById('reset').onclick=()=>{currentFile=null;file.value='';originalImg.removeAttribute('src');resultImg.removeAttribute('src');empty.classList.remove('hidden');analyze.disabled=true;compareRange.value=50;updateSlider();document.getElementById('meta').textContent='檔案：—';document.getElementById('mode').value='等待分析';['vegRate','vegArea','carbon','time'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('dynamicClasses').innerHTML=''};
 </script>
+<script src="/static/literature.js?v={{ build_fingerprint }}"></script>
 </body>
 </html>
