@@ -730,9 +730,11 @@ def analyze_image(
     output_dir,
     job_id,
     gsd_cm_per_pixel,
-    carbon_coefficient,
+    carbon_coefficient=None,
     model_name="deeplabv3plus",
 ):
+    if carbon_coefficient is not None:
+        raise ValueError("統一碳匯係數已停用")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if model_name not in MODEL_CONFIG:
@@ -767,7 +769,8 @@ def analyze_image(
     vegetation_area_m2 = (
         vegetation_pixels * (meters_per_pixel ** 2)
     )
-    carbon_sink = vegetation_area_m2 * carbon_coefficient
+    for row in class_stats:
+        row["area_m2"] = row["pixels"] * meters_per_pixel ** 2
 
     mask_filename, overlay_filename = _save_visuals(
         rgb,
@@ -793,14 +796,12 @@ def analyze_image(
         "width": image.width,
         "height": image.height,
         "gsd_cm_per_pixel": gsd_cm_per_pixel,
-        "carbon_coefficient": carbon_coefficient,
         "vegetation_pixels": vegetation_pixels,
         "vegetation_pct": round(vegetation_pct, 4),
         "vegetation_area_m2": round(vegetation_area_m2, 4),
-        "carbon_sink_kg_co2e": round(carbon_sink, 4),
-        "carbon_sink_kg_co2e_per_year": round(carbon_sink, 4),
-        "carbon_method": "area_times_annual_coefficient",
-        "carbon_formula": "vegetation_area_m2 × carbon_coefficient_kg_co2e_m2_year",
+        "carbon_sink_kg_co2e": None,
+        "carbon_sink_kg_co2e_per_year": None,
+        "carbon_method": "class_specific_literature_reference",
         "mask_filename": mask_filename,
         "overlay_filename": overlay_filename,
     }
