@@ -73,7 +73,7 @@ function resetInput() {
   el("imageSettings").textContent = "";
   status("設定已更新，執行時會使用新的影像與參數。");
 }
-for (const id of ["imageFile", "stageGsd", "stageCoeff"]) el(id).addEventListener("change", resetInput);
+for (const id of ["imageFile", "stageGsd"]) el(id).addEventListener("change", resetInput);
 
 function makeCard(stage) {
   const card = document.createElement("article");
@@ -136,7 +136,7 @@ function showResult(stage, data) {
   };
   const metrics = document.createElement("p");
   metrics.className = "numbers";
-  metrics.textContent = "植被覆蓋 " + format(data.vegetation_pct) + "% · " + format(data.vegetation_area_m2) + " m² · 年碳匯 " + format(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  metrics.textContent = "植被覆蓋 " + format(data.vegetation_pct) + "% · " + format(data.vegetation_area_m2) + " m² · " + literatureUI.summary(data);
   const coverage = document.createElement("div");
   coverage.className = "coverage-grid";
   coverage.setAttribute("aria-label", "各類覆蓋比例");
@@ -155,6 +155,7 @@ function showResult(stage, data) {
     coverage.append(item);
   }
   card.append(preview, metrics, coverage);
+  literatureUI.mini(card,data);
 }
 function renderModel() {
   stages = allStages.filter(stage => stage.model === family());
@@ -191,6 +192,7 @@ function renderModel() {
 el("stageModel").onchange = renderModel;
 function setBusy(value) {
   busy = value;
+  literatureUI.lock(value);
   el("stageModel").disabled = value || !allStages.length;
   document.querySelectorAll(".controls input,.stage-picker button").forEach(input => input.disabled = value);
   selectionCount();
@@ -215,10 +217,10 @@ el("closeDialog").onclick = () => el("imageDialog").close();
 el("runStages").onclick = async () => {
   if (busy) return;
   const ids = selected();
-  const gsd = Number(el("stageGsd").value), coefficient = Number(el("stageCoeff").value);
+  const gsd = Number(el("stageGsd").value);
   const file = el("imageFile").files[0];
-  if (!ids.length || !file || !Number.isFinite(gsd) || gsd <= 0 || el("stageCoeff").value === "" || !Number.isFinite(coefficient) || coefficient < 0) {
-    status("請上傳影像並輸入正確的 GSD 與年度係數。", true); return;
+  if (!ids.length || !file || !Number.isFinite(gsd) || gsd <= 0) {
+    status("請上傳影像並輸入正確的 GSD與文獻適用條件。", true); return;
   }
   if (file.size > 25*1024*1024) {status("影像上限為 25 MB。", true); return;}
   rememberSelection();
@@ -229,7 +231,7 @@ el("runStages").onclick = async () => {
       const form = new FormData();
       form.append("image", file);
       form.append("gsd", gsd);
-      form.append("coefficient", coefficient);
+      form.append("site_conditions",JSON.stringify(literatureUI.conditions()));
       status("正在讀取影像…");
       const uploaded = await request("/api/training-comparison/upload", {method:"POST", body:form});
       job = uploaded.job;
@@ -237,7 +239,7 @@ el("runStages").onclick = async () => {
       el("stageOriginal").src = original;
       el("stageOriginal").hidden = false;
       el("originalHint").hidden = true;
-      el("imageSettings").textContent = "GSD " + format(uploaded.gsd) + " cm/px · 年度係數 " + format(uploaded.coefficient) + " kg CO₂e/m²/年";
+      el("imageSettings").textContent = "GSD " + format(uploaded.gsd) + " cm/px · 依類別文獻分項計算";
     }
     const ordered = stages.filter(stage => ids.includes(stage.id));
     for (let index=0; index<ordered.length; index++) {
@@ -274,3 +276,7 @@ el("runStages").onclick = async () => {
   } catch (error) {status(error.message, true);}
 })();
 
+
+
+literatureUI.onChange=resetInput;
+el("imageFile").addEventListener("change",()=>literatureUI.reset());

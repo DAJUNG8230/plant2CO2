@@ -1,0 +1,10 @@
+<article class="method-card" id="literaturePanel">
+<h3>文獻固碳分析</h3><p id="literatureScope">全圖／選區依目前模型結果計算。未知值顯示待確認，不以0取代。</p>
+<details><summary>場址條件與文獻計算面積</summary><div class="parameter-layout" id="literatureControls">
+<label><input type="checkbox" id="litGrass">確認為適用都市草坪土壤碳累積情境<br>實際草坪土地面積 m² <input type="number" min="0" step="any" id="litGrassArea" placeholder="待確認，非自動取草本像素"></label>
+<label><input type="checkbox" id="litTree">確認採用美國都市樹木條件參考<br><input type="checkbox" id="litTreeArea">確認tree cover分母與本樹冠投影面積相符</label>
+<label>作物類型 <select id="litCrop"><option value="unknown">待確認</option><option value="annual">一年生作物：條件成立時生物量淨變化0</option><option value="temperate_apple">溫帶蘋果園：地上生物量增長</option></select><br><input type="checkbox" id="litCropConfirmed">確認土地、氣候、週期與文獻條件<br>實際作物地塊面積 m² <input type="number" min="0" step="any" id="litCropArea" placeholder="待確認"></label>
+</div><p>草坪土壤與作物以文獻定義的實際土地面積計算；不能只憑辨識類別自動認定。切換影像或選區後須重新確認。灌木候選值暫不啟用。</p></details>
+<div class="schema-table-wrap"><table class="method-table"><thead><tr><th>類別</th><th>像素數</th><th>覆蓋率</th><th>投影面積 m²</th><th>文獻係數 kg CO2/m²/年</th><th>計算面積 m²</th><th>年度參考量 kg CO2/年</th></tr></thead><tbody id="literatureRows"><tr><td colspan="7">完成模型分析後顯示</td></tr></tbody></table></div>
+<p>目前提供各類文獻固碳參考量，完整年度碳匯總量尚待場址資料確認。</p>
+</article>

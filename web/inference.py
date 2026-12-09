@@ -22,6 +22,7 @@ from PIL import Image
 import torch
 import torch.nn.functional as F
 import segmentation_models_pytorch as smp
+from literature_service import evaluate
 
 BASE_DIR = PROJECT_ROOT
 MODELS_DIR = BASE_DIR / "models"
@@ -626,10 +627,11 @@ def predict_with_model(rgb, model_name):
 
 
 def _save_visuals(rgb, mask, output_dir, job_id, model_name):
-    if int(mask.max()) >= NUM_CLASSES:
+    if not np.isin(mask, list(range(NUM_CLASSES)) + [255]).all():
         raise ValueError("模型輸出出現 0~5 以外的 class id")
 
-    color_mask = CLASS_COLORS[mask]
+    color_mask = np.full((*mask.shape, 3), 215, dtype=np.uint8)
+    color_mask[mask != 255] = CLASS_COLORS[mask[mask != 255]]
     mask_filename = f"{job_id}_{model_name}_mask.png"
     overlay_filename = f"{job_id}_{model_name}_overlay.png"
 
@@ -645,8 +647,8 @@ def _save_visuals(rgb, mask, output_dir, job_id, model_name):
 
 
 def _build_class_stats(mask, id2label):
-    counts = np.bincount(mask.reshape(-1), minlength=NUM_CLASSES)
-    total = int(mask.size)
+    counts = np.bincount(mask[mask != 255].reshape(-1), minlength=NUM_CLASSES)
+    total = int((mask != 255).sum())
     stats = []
 
     for class_id in range(NUM_CLASSES):
@@ -721,7 +723,7 @@ def analyze_image(
 
     class_stats, counts = _build_class_stats(mask, id2label)
 
-    total_pixels = int(mask.size)
+    total_pixels = int((mask != 255).sum())
     vegetation_pixels = int(
         sum(counts[i] for i in VEGETATION_CLASS_IDS)
     )
@@ -735,7 +737,11 @@ def analyze_image(
     vegetation_area_m2 = (
         vegetation_pixels * (meters_per_pixel ** 2)
     )
-    carbon_sink = vegetation_area_m2 * carbon_coefficient
+    literature = evaluate(mask, id2label, gsd_cm_per_pixel)
+    for stat in class_stats:
+        stat["area_m2"] = stat["pixels"] * meters_per_pixel**2
+    id_filename=f"{job_id}_{model_name}_class_ids.png"
+    Image.fromarray(mask.astype(np.uint8)).save(output_dir / id_filename)
 
     mask_filename, overlay_filename = _save_visuals(
         rgb,
@@ -761,14 +767,13 @@ def analyze_image(
         "width": image.width,
         "height": image.height,
         "gsd_cm_per_pixel": gsd_cm_per_pixel,
-        "carbon_coefficient": carbon_coefficient,
+        "class_id_mask_filename": id_filename,
+        "literature_analysis": literature,
         "vegetation_pixels": vegetation_pixels,
         "vegetation_pct": round(vegetation_pct, 4),
         "vegetation_area_m2": round(vegetation_area_m2, 4),
-        "carbon_sink_kg_co2e": round(carbon_sink, 4),
-        "carbon_sink_kg_co2e_per_year": round(carbon_sink, 4),
-        "carbon_method": "area_times_annual_coefficient",
-        "carbon_formula": "vegetation_area_m2 × carbon_coefficient_kg_co2e_m2_year",
+        "carbon_method": "literature_by_class_v2",
         "mask_filename": mask_filename,
         "overlay_filename": overlay_filename,
     }
+

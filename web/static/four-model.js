@@ -21,7 +21,8 @@ let focusId = 0;
 let compareMode = "mask";
 let focusedModel = "deeplabv3plus";
 let analysisKey = null;
-const number = n => Number(n).toLocaleString("zh-TW", {maximumFractionDigits:2});
+let literatureRevision = 0;
+const number = n => n == null ? "待確認" : Number(n).toLocaleString("zh-TW", {maximumFractionDigits:2});
 const percent = n => number(n) + "%";
 const imageUrl = data => compareMode === "mask" ? data.mask_url : data.overlay_url;
 const feedback = (message, error=false) => {
@@ -148,7 +149,7 @@ function renderResult(model, data) {
   card.image.src = imageUrl(data);
   card.image.hidden = false;
   card.waiting.hidden = true;
-  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n預估年碳匯 " + number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n" + literatureUI.summary(data);
   card.bar.replaceChildren();
   card.classes.replaceChildren();
   for (const cls of data.class_stats) {
@@ -161,6 +162,7 @@ function renderResult(model, data) {
     line.textContent = cls.label + " · " + percent(cls.pct);
     card.classes.append(line);
   }
+  literatureUI.mini(card.card,data);
   card.view.disabled = false;
 }
 
@@ -207,11 +209,13 @@ async function focusModel() {
     for (const metric of ["vegRate","vegArea","carbon","time","miou","modelName","encoderName"]) $(metric).textContent = "—";
     $("classesInfo").textContent = "—";
     $("note").textContent = model.name + " 尚未完成此次影像分析。";
+    literatureUI.show(null);
     return;
   }
   $("vegRate").textContent = percent(data.vegetation_pct);
   $("vegArea").textContent = number(data.vegetation_area_m2) + " m²";
-  $("carbon").textContent = number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  $("carbon").textContent = "依類別分項";
+  literatureUI.show(data);
   $("time").textContent = number(data.inference_time) + " s";
   $("modelName").textContent = data.model;
   $("encoderName").textContent = data.encoder;
@@ -275,6 +279,7 @@ async function load(file) {
     $("empty").classList.add("hidden");
     $("uploadLabel").textContent = "已選取：" + displayName;
     $("meta").textContent = "FILE / " + displayName;
+    ++literatureRevision;literatureUI.reset();
     results.clear();
     analysisKey = null;
     resultCache.clear();
@@ -301,24 +306,20 @@ document.querySelectorAll(".compare-btn").forEach(button => button.onclick = () 
   });
   updateImages();
 });
-$("coeffPreset").onchange = () => {
-  $("coeff").readOnly = $("coeffPreset").value !== "custom";
-  if ($("coeff").readOnly) $("coeff").value = $("coeffPreset").value;
-};
-
 async function runModels(requestedModels) {
   if (!currentFile || busy || loading) return;
   requestedModels = requestedModels.filter(model => availableVersions.get(model.id)?.length);
   if (!requestedModels.length) return;
-  const gsd = Number($("gsd").value), coefficient = Number($("coeff").value);
-  if (!Number.isFinite(gsd) || gsd<=0 || $("coeff").value==="" || !Number.isFinite(coefficient) || coefficient<0) {
-    feedback("請輸入大於零的 GSD，以及非負的年度碳匯係數。",true); return;
+  const gsd = Number($("gsd").value);
+  if (!Number.isFinite(gsd) || gsd<=0) {
+    feedback("請輸入有依據、且大於零的GSD。",true); return;
   }
-  const key = gsd + "/" + coefficient;
+  const key = gsd + "/" + JSON.stringify(literatureUI.conditions());
   if (analysisKey !== key) {results.clear(); buildCards(); await focusModel();}
   analysisKey = key;
   busy = true;
-  for (const id of ["analyze","reset","file","gsd","coeffPreset","coeff"]) $(id).disabled = true;
+  literatureUI.lock(true);
+  for (const id of ["analyze","reset","file","gsd"]) $(id).disabled = true;
   for (const card of cards.values()) {card.stageSelect.disabled = true; card.runVersion.disabled = true;}
   $("progress").classList.remove("hidden");
   $("progressFill").style.width = "0%";
@@ -343,7 +344,7 @@ async function runModels(requestedModels) {
         fd.append("model",model.id);
         fd.append("version",selectedVersion);
         fd.append("gsd",String(gsd));
-        fd.append("carbon_coefficient",String(coefficient));
+        fd.append("site_conditions",JSON.stringify(literatureUI.conditions()));
         try {
           const response = await fetch("/api/analyze", {method:"POST", body:fd});
           const data = await response.json();
@@ -365,7 +366,8 @@ async function runModels(requestedModels) {
     feedback(failures ? "已保留完成的結果，可重試失敗模型。" : "所選模型分析完成。點選結果可在上方主視覺查看與框選量測。", failures>0);
   } finally {
     busy = false;
-    for (const id of ["analyze","reset","file","gsd","coeffPreset","coeff"]) $(id).disabled = false;
+    literatureUI.lock(false);
+    for (const id of ["analyze","reset","file","gsd"]) $(id).disabled = false;
     for (const card of cards.values()) {card.stageSelect.disabled = false; card.runVersion.disabled = false;}
     $("analyze").disabled = !currentFile || !activeModels().length;
     $("progress").classList.add("hidden");
@@ -375,6 +377,7 @@ $("analyze").onclick = () => runModels(activeModels());
 
 $("reset").onclick = () => {
   if (busy) return;
+  ++literatureRevision;literatureUI.reset();
   ++selectionId;
   if (urls.original) URL.revokeObjectURL(urls.original);
   currentFile = null;
@@ -413,3 +416,7 @@ focusModel();
   } catch (error) {feedback(error.message,true);}
 })();
 
+
+
+literatureUI.onChange=async()=>{if(busy)return;const revision=++literatureRevision,site=literatureUI.conditions(),scale=Number($("gsd").value);resultCache.clear();for(const [id,data] of results){data.literature_analysis=null;data.vegetation_area_m2=null;renderResult(models.find(m=>m.id===id),data);}literatureUI.show(null);for(const [id,data] of results){try{const analysis=await literatureUI.recalc(data,null,site,scale);if(revision!==literatureRevision)return;data.literature_analysis=analysis;data.vegetation_area_m2=analysis.vegetation_area_m2;data.gsd_cm_per_pixel=scale;renderResult(models.find(m=>m.id===id),data);}catch(e){if(revision!==literatureRevision)return;feedback(e.message,true);}}if(revision===literatureRevision)await focusModel();};
+$("gsd").addEventListener('change',()=>literatureUI.onChange());

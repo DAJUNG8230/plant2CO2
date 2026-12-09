@@ -1,0 +1,75 @@
+{
+  "platform": "linux",
+  "torch": "2.15.0+cpu",
+  "cuda": false,
+  "results": [
+    {
+      "route": "/",
+      "status": 200,
+      "bytes": 38665,
+      "kind": "actual HTTP route"
+    },
+    {
+      "route": "/api/status",
+      "status": 200,
+      "bytes": 1261,
+      "kind": "actual HTTP route"
+    },
+    {
+      "route": "/api/literature/sources",
+      "status": 200,
+      "bytes": 8570,
+      "kind": "actual HTTP route"
+    },
+    {
+      "route": "/static/literature-ui.js",
+      "status": 200,
+      "bytes": 5000,
+      "kind": "actual HTTP route"
+    },
+    {
+      "model": "unet",
+      "status": 200,
+      "success": true,
+      "message": null,
+      "test_weight_sha256": "3361115901b19353c76d73b3c14bc6a0e4083c1c9f5b4f9f4a40be8188b9c027",
+      "literature_status": "not_additive",
+      "test_weight": "/workspace/scratch/36575ccaaf79/work/review_inputs/plantco2專題/BEST_THIS_RUN_unet_resnet50_stage4_finetune50.zip",
+      "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+      "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+    },
+    {
+      "model": "deeplabv3plus",
+      "status": 200,
+      "success": true,
+      "message": null,
+      "test_weight_sha256": "5925e996414c7029fb4db511a6e5318abd0f3528b1a4c2e504721e91b70ccdbb",
+      "literature_status": "not_additive",
+      "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/plant2CO2_four_model_weights/models/deeplabv3plus_best.pth",
+      "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+      "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+    },
+    {
+      "model": "pspnet",
+      "status": 200,
+      "success": true,
+      "message": null,
+      "test_weight_sha256": "879775b567bccb859464eff76d4971b958324fd171737eaab437c99198fac5e3",
+      "literature_status": "not_additive",
+      "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/plant2CO2_four_model_weights/models/best_pnet.pth",
+      "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+      "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+    },
+    {
+      "model": "segformer",
+      "status": 200,
+      "success": true,
+      "message": null,
+      "test_weight_sha256": "e273251ac35426bd2bd5b5bc3da0b46c0237752cdfba2db04b5a7736598c4e25",
+      "literature_status": "not_additive",
+      "test_weight": "/workspace/scratch/36575ccaaf79/work/review_extracted/final_segformer/SegFormer_B0_Full_FLAIR_Web_Integration",
+      "image": "/workspace/scratch/36575ccaaf79/work/review_extracted/comparison_data/plant2CO2_四模型比較資料包/FLAIR_validation_common_set/images/D008_2019_Z10_UN_IMG_006185.png",
+      "kind": "actual CPU inference HTTP attempt; recovered test weights, not Windows weights"
+    }
+  ]
+}

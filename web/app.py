@@ -14,6 +14,10 @@ from pathlib import Path
 import time
 import math
 import uuid
+import json
+import hashlib
+from literature_service import attach, literature_api
+from carbon_literature import validate_conditions, references
 
 from flask import Flask, jsonify, render_template, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
@@ -37,6 +41,10 @@ app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
 from training_comparison import comparison
 app.register_blueprint(comparison)
+app.register_blueprint(literature_api)
+BUILD_FINGERPRINT=hashlib.sha256(b"".join((PROJECT_ROOT/p).read_bytes() for p in ["web/app.py","web/inference.py","web/carbon_literature.py","web/carbon_coefficient_sources.json","web/templates/index.html","web/static/four-model.js","web/literature_service.py","web/static/literature-ui.js","web/static/region.js","web/training_comparison.py","web/static/training-comparison.js","web/templates/training_comparison.html"])).hexdigest()[:12]
+@app.context_processor
+def literature_build():return {"literature_build":BUILD_FINGERPRINT,"literature_references":references()["references"]}
 
 
 @app.get("/")
@@ -46,7 +54,7 @@ def index():
 
 @app.get("/api/status")
 def status():
-    return jsonify(success=True, **get_runtime_status())
+    return jsonify(success=True, literature_version="Literature Carbon V2 / organized UI",build_fingerprint=BUILD_FINGERPRINT, **get_runtime_status())
 
 
 @app.get("/api/model-versions")
@@ -126,16 +134,16 @@ def analyze():
         return jsonify(success=False, message=str(exc)), 400
 
     try:
-        gsd_cm = float(request.form.get("gsd", "5.0"))
-        carbon_coefficient = float(request.form.get("carbon_coefficient", "0.40"))
+        gsd_cm = float(request.form.get("gsd", ""))
+        if "carbon_coefficient" in request.form or "scenario_id" in request.form:
+            return jsonify(success=False,message="舊情境與自訂係數已停用，請重新整理網站。"),400
+        site_conditions=validate_conditions(json.loads(request.form.get("site_conditions", "{}")))
+        carbon_coefficient = 0  # retired worker argument; never used in V2 calculation
     except ValueError:
-        return jsonify(success=False, message="GSD 或碳匯係數格式錯誤"), 400
+        return jsonify(success=False, message="GSD或文獻場址條件格式錯誤"), 400
 
     if not math.isfinite(gsd_cm) or gsd_cm <= 0:
         return jsonify(success=False, message="GSD 必須大於 0"), 400
-    if not math.isfinite(carbon_coefficient) or carbon_coefficient < 0:
-        return jsonify(success=False, message="碳匯係數不可小於 0"), 400
-
     safe_name = secure_filename(image.filename) or f"image{suffix}"
     job_id = uuid.uuid4().hex[:12]
     input_name = f"{job_id}_{safe_name}"
@@ -171,6 +179,7 @@ def analyze():
         runtime = get_runtime_status()["models"][model_name]
         result["checkpoint_filename"] = Path(runtime["checkpoint_path"]).name
     result["version_id"] = version_id
+    result=attach(result,OUTPUT_DIR,gsd_cm,site_conditions)
     result["version_label"] = version["label"]
     result["success"] = True
     result["filename"] = safe_name
@@ -186,3 +195,4 @@ app.extensions["tiff_converter"] = tiff_png
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
+

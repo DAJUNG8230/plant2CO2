@@ -37,10 +37,11 @@ settings = json.loads((base / f'runs/web/outputs/{job}_comparison.json').read_te
 started = time.perf_counter()
 prefix = f'{job}_{stage_id}'
 result = inference.analyze_image(base / f'runs/web/outputs/{job}_original.png', base / 'runs/web/outputs', prefix,
-                                 settings['gsd'], settings['coefficient'], row['model'])
+                                 settings['gsd'], 0, row['model'])
 result.update(stage_id=stage_id, model_id=row['model'], elapsed_seconds=round(time.perf_counter()-started, 2),
               mask_url='/outputs/'+result['mask_filename'], overlay_url='/outputs/'+result['overlay_filename'])
 path = base / f'runs/web/outputs/{prefix}_comparison_result.json'
 temporary = path.with_suffix('.tmp')
 temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf8')
 os.replace(temporary, path)
+

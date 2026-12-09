@@ -24,6 +24,8 @@ import uuid
 from flask import Blueprint, current_app, jsonify, render_template, request
 from PIL import Image, UnidentifiedImageError
 from model_versions import available_versions
+from literature_service import attach, METHOD
+from carbon_literature import validate_conditions
 
 BASE = PROJECT_ROOT
 OUTPUT = BASE / 'runs/web/outputs'
@@ -93,11 +95,13 @@ def upload():
         return jsonify(message='請選擇影像。'), 400
     try:
         gsd = float(request.form.get('gsd', ''))
-        coefficient = float(request.form.get('coefficient', ''))
+        if 'coefficient' in request.form:raise ValueError('舊係數已停用')
+        site_conditions=validate_conditions(json.loads(request.form.get('site_conditions','{}')))
+        coefficient=0
         if not math.isfinite(gsd) or gsd <= 0 or not math.isfinite(coefficient) or coefficient < 0:
             raise ValueError()
     except (ValueError, TypeError):
-        return jsonify(message='GSD 須大於零，年度係數須為有限的非負數。'), 400
+        return jsonify(message='GSD須大於零，且文獻場址條件格式須正確。'), 400
     suffix = Path(image.filename).suffix.lower()
     if suffix not in ('.png', '.jpg', '.jpeg', '.tif', '.tiff'):
         return jsonify(message='支援 PNG、JPG、TIF、TIFF。'), 400
@@ -112,8 +116,8 @@ def upload():
     job = uuid.uuid4().hex
     OUTPUT.mkdir(exist_ok=True)
     rgb.save(OUTPUT / f'{job}_original.png')
-    (OUTPUT / f'{job}_comparison.json').write_text(json.dumps({'gsd': gsd, 'coefficient': coefficient}), encoding='utf8')
-    return jsonify(job=job, original_url=f'/outputs/{job}_original.png', gsd=gsd, coefficient=coefficient)
+    (OUTPUT / f'{job}_comparison.json').write_text(json.dumps({'gsd': gsd, 'site_conditions':site_conditions, 'carbon_method':METHOD}), encoding='utf8')
+    return jsonify(job=job, original_url=f'/outputs/{job}_original.png', gsd=gsd, carbon_method=METHOD)
 
 
 @comparison.post('/api/training-comparison/<job>/<stage_id>')
@@ -127,9 +131,14 @@ def run_stage(job, stage_id):
         return jsonify(message=row['version_note'] or '此階段仍待補設定。'), 400
     if not (OUTPUT / f'{job}_comparison.json').is_file():
         return jsonify(message='影像工作已不存在，請重新上傳。'), 404
+    existing_settings=json.loads((OUTPUT / f'{job}_comparison.json').read_text(encoding='utf8'))
+    if existing_settings.get('carbon_method') != METHOD:return jsonify(message='舊版紀錄保留，請重新上傳以使用文獻分項法'),409
     result_path = OUTPUT / f'{job}_{stage_id}_comparison_result.json'
     if result_path.exists():
-        return jsonify(json.loads(result_path.read_text(encoding='utf8')))
+        data=json.loads(result_path.read_text(encoding='utf8'))
+        settings=json.loads((OUTPUT / f'{job}_comparison.json').read_text(encoding='utf8'))
+        if settings.get('carbon_method') != METHOD:return jsonify(message='舊版工作請重新上傳'),409
+        return jsonify(attach(data,OUTPUT,settings['gsd'],settings.get('site_conditions')))
     if not worker_lock.acquire(blocking=False):
         return jsonify(message='另一個階段正在推論，請稍後重試。'), 409
     try:
@@ -139,7 +148,7 @@ def run_stage(job, stage_id):
             prefix = f'{job}_{stage_id}'
             command = [sys.executable, str(BASE / 'web/model_version_worker.py'), row['model'],
                        row['version'], prefix, str(OUTPUT / f'{job}_original.png'),
-                       str(settings['gsd']), str(settings['coefficient'])]
+                       str(settings['gsd']), '0']
         else:
             command = [sys.executable, str(BASE / 'web/training_stage_worker.py'), job, stage_id]
         result = subprocess.run(command, cwd=str(BASE), capture_output=True,
@@ -156,9 +165,13 @@ def run_stage(job, stage_id):
             temporary = result_path.with_suffix('.tmp')
             temporary.write_text(json.dumps(data, ensure_ascii=False), encoding='utf8')
             os.replace(temporary, result_path)
-        return jsonify(json.loads(result_path.read_text(encoding='utf8')))
+        data=json.loads(result_path.read_text(encoding='utf8'))
+        settings=json.loads((OUTPUT / f'{job}_comparison.json').read_text(encoding='utf8'))
+        if settings.get('carbon_method') != METHOD:return jsonify(message='舊版工作請重新上傳'),409
+        return jsonify(attach(data,OUTPUT,settings['gsd'],settings.get('site_conditions')))
     except subprocess.TimeoutExpired:
         return jsonify(message='此階段超過十分鐘，可縮小影像後重試。'), 504
     finally:
         worker_lock.release()
+
 
