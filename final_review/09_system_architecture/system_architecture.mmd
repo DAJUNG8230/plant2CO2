@@ -1,0 +1,29 @@
+flowchart TD
+    user["使用者：影像、模型版本、GSD、情境"] --> front["前端 index.html / four-model.js"]
+    front --> upload["POST /api/analyze：檔案與數值驗證"]
+    upload --> preprocess["RGB解碼；TIF轉PNG保留尺寸"]
+    catalog["models/catalog.json 與權重完整性檢查"] --> select["版本選擇"]
+    preprocess --> select
+    select --> deployed["best：主程序模型快取"]
+    select --> historical["歷史版：獨立worker程序"]
+    deployed --> unet["U-Net ResNet50"]
+    deployed --> deeplab["DeepLabV3+ ResNet50"]
+    deployed --> pspnet["PSPNet ResNet50"]
+    deployed --> segformer["SegFormer-B0"]
+    historical --> unet
+    historical --> deeplab
+    historical --> pspnet
+    historical --> segformer
+    unet --> logits["滑窗logits融合、argmax、還原原圖尺寸"]
+    deeplab --> logits
+    pspnet --> logits
+    segformer --> logits
+    logits --> masks["單通道ID遮罩、彩色Mask、Overlay"]
+    masks --> count["依版本類別定義統計像素與植被集合"]
+    count --> area["N乘以GSD平方；cm轉m後平方"]
+    rate["使用者手動選擇假設管理情境係數"] --> scenario["面積乘年度係數；非實測碳匯"]
+    area --> scenario
+    scenario --> response["JSON：逐類像素/面積、覆蓋率、版本、限制"]
+    response --> display["前端疊圖、比較、框選積分圖量測"]
+    masks --> evaluation["離線研究驗證：相同GT有效區排除255"]
+    evaluation --> results["IoU、混淆矩陣、面積與假設情境誤差"]

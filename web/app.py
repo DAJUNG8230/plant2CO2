@@ -20,6 +20,7 @@ from werkzeug.utils import secure_filename
 
 from inference import analyze_image, get_runtime_status
 from model_versions import get_version, public_versions, analyze_selected_version
+from carbon_calculation import SCENARIOS, calculate_scenario
 
 BASE_DIR = PROJECT_ROOT
 UPLOAD_DIR = BASE_DIR / 'runs/web/uploads'
@@ -135,6 +136,16 @@ def analyze():
         return jsonify(success=False, message="GSD 必須大於 0"), 400
     if not math.isfinite(carbon_coefficient) or carbon_coefficient < 0:
         return jsonify(success=False, message="碳匯係數不可小於 0"), 400
+    try:
+        calculate_scenario(25_000_000, gsd_cm, carbon_coefficient)
+    except (ValueError, OverflowError) as exc:
+        return jsonify(success=False, message=str(exc)), 400
+
+    scenario_id = request.form.get('scenario_id', 'custom')
+    if scenario_id != 'custom' and scenario_id not in SCENARIOS:
+        return jsonify(success=False, message='未知的管理情境。'), 400
+    if scenario_id in SCENARIOS and not math.isclose(carbon_coefficient, SCENARIOS[scenario_id]['coefficient'], abs_tol=1e-12, rel_tol=0):
+        return jsonify(success=False, message='情境與係數不一致，請重新選擇。'), 400
 
     safe_name = secure_filename(image.filename) or f"image{suffix}"
     job_id = uuid.uuid4().hex[:12]
@@ -148,6 +159,15 @@ def analyze():
         input_path = input_path.with_suffix(".png")
         input_path.write_bytes(converted.getvalue())
     else:
+        from PIL import Image, UnidentifiedImageError
+        try:
+            with Image.open(image.stream) as source:
+                if source.width * source.height > 25_000_000:
+                    raise ValueError('影像上限為 2500 萬像素。')
+                source.verify()
+            image.stream.seek(0)
+        except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
+            return jsonify(success=False, message=f'影像讀取失敗：{exc}'), 400
         image.save(input_path)
 
     try:
@@ -171,11 +191,16 @@ def analyze():
         runtime = get_runtime_status()["models"][model_name]
         result["checkpoint_filename"] = Path(runtime["checkpoint_path"]).name
     result["version_id"] = version_id
+    result['land_management_scenario'] = SCENARIOS.get(scenario_id, {'label': '自訂假設情境'})['label']
+    result['scenario_selection'] = 'user_selected'
+    result['is_measured_carbon_sink'] = False
     result["version_label"] = version["label"]
     result["success"] = True
     result["filename"] = safe_name
     result["inference_time"] = round(time.perf_counter() - started, 4)
     result["mask_url"] = f"/outputs/{result['mask_filename']}"
+    if result.get('class_id_mask_filename'):
+        result['class_id_mask_url'] = f"/outputs/{result['class_id_mask_filename']}"
     result["overlay_url"] = f"/outputs/{result['overlay_filename']}"
 
     return jsonify(result)

@@ -136,7 +136,7 @@ function showResult(stage, data) {
   };
   const metrics = document.createElement("p");
   metrics.className = "numbers";
-  metrics.textContent = "植被覆蓋 " + format(data.vegetation_pct) + "% · " + format(data.vegetation_area_m2) + " m² · 年碳匯 " + format(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  metrics.textContent = "植被覆蓋 " + format(data.vegetation_pct) + "% · " + format(data.vegetation_area_m2) + " m² · 年度情境估值 " + format(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
   const coverage = document.createElement("div");
   coverage.className = "coverage-grid";
   coverage.setAttribute("aria-label", "各類覆蓋比例");
@@ -150,7 +150,7 @@ function showResult(stage, data) {
     name.className = "coverage-name";
     name.textContent = cls.label;
     const percentage = document.createElement("strong");
-    percentage.textContent = format(cls.pct) + "%";
+    percentage.textContent = format(cls.pct) + "% · " + format(cls.pixels) + " px · " + format(cls.area_m2) + " m²";
     item.append(swatch, name, percentage);
     coverage.append(item);
   }

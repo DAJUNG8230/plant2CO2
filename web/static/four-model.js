@@ -148,7 +148,7 @@ function renderResult(model, data) {
   card.image.src = imageUrl(data);
   card.image.hidden = false;
   card.waiting.hidden = true;
-  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n預估年碳匯 " + number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n年度情境估值 " + number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
   card.bar.replaceChildren();
   card.classes.replaceChildren();
   for (const cls of data.class_stats) {
@@ -158,7 +158,7 @@ function renderResult(model, data) {
     segment.title = cls.label + " " + percent(cls.pct);
     card.bar.append(segment);
     const line = document.createElement("div");
-    line.textContent = cls.label + " · " + percent(cls.pct);
+    line.textContent = cls.label + " · " + number(cls.pixels) + " px · " + number(cls.area_m2) + " m² · " + percent(cls.pct);
     card.classes.append(line);
   }
   card.view.disabled = false;
@@ -312,7 +312,7 @@ async function runModels(requestedModels) {
   if (!requestedModels.length) return;
   const gsd = Number($("gsd").value), coefficient = Number($("coeff").value);
   if (!Number.isFinite(gsd) || gsd<=0 || $("coeff").value==="" || !Number.isFinite(coefficient) || coefficient<0) {
-    feedback("請輸入大於零的 GSD，以及非負的年度碳匯係數。",true); return;
+    feedback("請輸入大於零的 GSD，以及非負的假設情境係數。",true); return;
   }
   const key = gsd + "/" + coefficient;
   if (analysisKey !== key) {results.clear(); buildCards(); await focusModel();}
@@ -344,6 +344,8 @@ async function runModels(requestedModels) {
         fd.append("version",selectedVersion);
         fd.append("gsd",String(gsd));
         fd.append("carbon_coefficient",String(coefficient));
+        const preset = $("coeffPreset").value;
+        fd.append("scenario_id", ({'0.40':'grass_cover','0.35':'cropland','0.235':'orchard_cover'})[preset] || 'custom');
         try {
           const response = await fetch("/api/analyze", {method:"POST", body:fd});
           const data = await response.json();
