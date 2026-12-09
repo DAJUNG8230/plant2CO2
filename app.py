@@ -6,6 +6,7 @@ from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 from inference import analyze_image, get_runtime_status
+from carbon_literature import validate_gsd, evaluate_references
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -56,15 +57,19 @@ def analyze():
         return jsonify(success=False, message=f"不支援的模型：{model_name}"), 400
 
     try:
-        gsd_cm = float(request.form.get("gsd", "5.0"))
-        carbon_coefficient = float(request.form.get("carbon_coefficient", "0.40"))
-    except ValueError:
-        return jsonify(success=False, message="GSD 或碳匯係數格式錯誤"), 400
-
-    if gsd_cm <= 0:
-        return jsonify(success=False, message="GSD 必須大於 0"), 400
-    if carbon_coefficient < 0:
-        return jsonify(success=False, message="碳匯係數不可小於 0"), 400
+        if "carbon_coefficient" in request.form:
+            raise ValueError("不再支援統一碳匯係數，請更新前端")
+        gsd_cm = validate_gsd(request.form.get("gsd"), request.form.get("gsd_source"))
+        context = {
+            "grass_confirmed": request.form.get("grass_confirmed") == "on",
+            "grass_area": request.form.get("grass_area"),
+            "tree_confirmed": request.form.get("tree_confirmed") == "on",
+            "crop_confirmed": request.form.get("crop_confirmed") == "on",
+            "crop_type": request.form.get("crop_type", ""),
+            "crop_area": request.form.get("crop_area"),
+        }
+    except (ValueError, OverflowError) as exc:
+        return jsonify(success=False, message=str(exc)), 400
 
     safe_name = secure_filename(image.filename) or f"image{suffix}"
     job_id = uuid.uuid4().hex[:12]
@@ -78,13 +83,17 @@ def analyze():
             output_dir=OUTPUT_DIR,
             job_id=job_id,
             gsd_cm_per_pixel=gsd_cm,
-            carbon_coefficient=carbon_coefficient,
             model_name=model_name,
         )
     except Exception as exc:
         app.logger.exception("Analysis failed")
         return jsonify(success=False, message=f"分析失敗：{exc}"), 500
 
+    try:
+        result["carbon_reference"] = evaluate_references(result["class_stats"], gsd_cm, context)
+        result["gsd_source"] = request.form.get("gsd_source")
+    except (ValueError, OverflowError) as exc:
+        return jsonify(success=False, message=str(exc)), 400
     result["success"] = True
     result["filename"] = safe_name
     result["inference_time"] = round(time.perf_counter() - started, 4)
