@@ -22,6 +22,8 @@ from PIL import Image
 import torch
 import torch.nn.functional as F
 import segmentation_models_pytorch as smp
+from carbon_calculation import calculate_scenario
+from checkpoint_files import checkpoint_complete
 
 BASE_DIR = PROJECT_ROOT
 MODELS_DIR = BASE_DIR / "models"
@@ -97,7 +99,7 @@ _MODEL_MTIMES = {}
 
 def _get_model_path(model_name):
     for path in MODEL_CONFIG[model_name]["paths"]:
-        if path.exists():
+        if checkpoint_complete(path, model_name):
             return path
     return None
 
@@ -634,6 +636,7 @@ def _save_visuals(rgb, mask, output_dir, job_id, model_name):
     overlay_filename = f"{job_id}_{model_name}_overlay.png"
 
     Image.fromarray(color_mask).save(output_dir / mask_filename)
+    Image.fromarray(mask.astype(np.uint8)).save(output_dir / f'{job_id}_{model_name}_class_ids.png')
 
     overlay = (
         rgb.astype(np.float32) * 0.58
@@ -707,6 +710,8 @@ def analyze_image(
         raise ValueError(f"未知模型：{model_name}")
 
     image = Image.open(image_path).convert("RGB")
+    if image.width * image.height > 25_000_000:
+        raise ValueError('影像上限為 2500 萬像素。')
     rgb = np.asarray(image)
 
     mask = predict_with_model(rgb, model_name)
@@ -731,11 +736,11 @@ def analyze_image(
         else 0.0
     )
 
-    meters_per_pixel = gsd_cm_per_pixel / 100.0
-    vegetation_area_m2 = (
-        vegetation_pixels * (meters_per_pixel ** 2)
-    )
-    carbon_sink = vegetation_area_m2 * carbon_coefficient
+    scenario = calculate_scenario(vegetation_pixels, gsd_cm_per_pixel, carbon_coefficient)
+    vegetation_area_m2 = scenario['vegetation_area_m2']
+    carbon_sink = scenario['annual_scenario_estimate_kg_co2e']
+    for row in class_stats:
+        row['area_m2'] = round(row['pixels'] * scenario['pixel_area_m2'], 4)
 
     mask_filename, overlay_filename = _save_visuals(
         rgb,
@@ -762,6 +767,10 @@ def analyze_image(
         "height": image.height,
         "gsd_cm_per_pixel": gsd_cm_per_pixel,
         "carbon_coefficient": carbon_coefficient,
+        "scenario_assumptions": scenario,
+        "annual_scenario_estimate_kg_co2e": round(carbon_sink, 4),
+        "carbon_coefficient_status": "假設情境係數；官方土壤碳匯區間之中點，非逐類實測係數",
+        "class_id_mask_filename": f'{job_id}_{model_name}_class_ids.png',
         "vegetation_pixels": vegetation_pixels,
         "vegetation_pct": round(vegetation_pct, 4),
         "vegetation_area_m2": round(vegetation_area_m2, 4),

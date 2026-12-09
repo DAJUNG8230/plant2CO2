@@ -1,0 +1,8 @@
+# plant2CO2 最終研究複核
+
+先讀FINAL_REVIEW_REPORT.md；簡報可用數字與圖片見SLIDE_DATA.md；重現命令見REPRODUCE.md。
+本輪已完成200張四模型實際新推論、195張有效GT的分類與面積/假設情境估值比較，以及舊預測遮罩重新計分。
+新結果位於02_common_validation/reinference_selected，舊遮罩重算位於archive_prediction_replay，原ZIP另存未修改。
+03_gt_carbon_validation為新推論結果的整理，不是實測碳匯。
+04_independent_test仍為歷史算術核對；1275張原始資料缺件。GPU benchmark不可執行，CPU benchmark另明記。
+此為Linux獨立副本的實際工作，不表示Windows本機已被更新。Git變更可審核後套用。

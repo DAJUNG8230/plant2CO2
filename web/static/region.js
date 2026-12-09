@@ -14,7 +14,7 @@ const region = (() => {
     anchor = pointer = selected = null;
     box.hidden = true;
     clearButton.disabled = true;
-    message.textContent = "框選影像後顯示選區年碳匯。";
+    message.textContent = "框選影像後顯示選區年度情境估值。";
   }
   function reset() {
     version++;
@@ -123,7 +123,7 @@ const region = (() => {
                 - sums[bottom*stride+left] + sums[top*stride+left];
     const area = count * areaPerPixel;
     const format = n => n.toLocaleString("zh-TW", {maximumSignificantDigits: 6});
-    message.textContent = "選區年碳匯估算　" + format(area * coefficient) + " kg CO₂e／年"
+    message.textContent = "選區年度情境估值　" + format(area * coefficient) + " kg CO₂e／年"
       + " ｜ 植被面積 " + format(area) + " m² ｜ 植被 " + format(count)
       + " / " + format((right-left)*(bottom-top)) + " 像素";
   }

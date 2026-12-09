@@ -1,0 +1,3 @@
+﻿source,source_kind,checkpoint_epoch,test_images,target_E26_1275,outcome
+640060156986261590_segformer_final_draft_2026.zip,earlier SegFormer report evidence,4,50,False,exclude as substitute: different checkpoint hash and different dataset
+plantco2_common_evaluation_20_cases.zip,200 common-validation predictions and 20 selected figures,mixed old versions,200,False,exclude as independent Test; old DeepLabv4/UNetComparison/PSPNetE46/SegFormerV3

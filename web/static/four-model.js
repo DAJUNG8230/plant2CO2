@@ -9,6 +9,7 @@ const models = [
 const results = new Map();
 const cards = new Map();
 const availableVersions = new Map();
+const activeModels = () => models.filter(model => availableVersions.get(model.id)?.length);
 const selectedVersions = new Map(models.map(model => [model.id, "best"]));
 const resultCache = new Map();
 const urls = {original:null, mask:null, overlay:null};
@@ -32,7 +33,20 @@ const colorOf = value => /^#[0-9a-f]{6}$/i.test(value) ? value : "#64748b";
 function buildCards() {
   $("fourModelGrid").replaceChildren();
   cards.clear();
-  for (const model of models) {
+  const active = activeModels();
+  const focusSelect = $("focusModelSelect");
+  focusSelect.replaceChildren();
+  for (const model of active) {
+    const option = document.createElement("option");
+    option.value = model.id;
+    option.textContent = model.name;
+    focusSelect.append(option);
+  }
+  if (!active.some(model => model.id === focusedModel)) focusedModel = active[0]?.id || null;
+  focusSelect.value = focusedModel || "";
+  focusSelect.disabled = !active.length;
+  $("analyze").disabled = busy || loading || !currentFile || !active.length;
+  for (const model of active) {
     const card = document.createElement("article");
     card.className = "model-result";
     const heading = document.createElement("h4");
@@ -42,7 +56,10 @@ function buildCards() {
     stageField.textContent = model.name + " 訓練階段";
     const stageSelect = document.createElement("select");
     stageSelect.id = model.id + "Version";
-    const options = availableVersions.get(model.id) || [{id:"best", label:"★ 最佳模型（目前部署）", enabled:true}];
+    const options = availableVersions.get(model.id);
+    if (!options.some(entry => entry.id === selectedVersions.get(model.id))) {
+      selectedVersions.set(model.id, (options.find(entry => entry.id === "best") || options[0]).id);
+    }
     for (const entry of options) {
       const option = document.createElement("option");
       option.value = entry.id;
@@ -131,7 +148,7 @@ function renderResult(model, data) {
   card.image.src = imageUrl(data);
   card.image.hidden = false;
   card.waiting.hidden = true;
-  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n預估年碳匯 " + number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
+  card.metrics.textContent = "植被覆蓋 " + percent(data.vegetation_pct) + " · 面積 " + number(data.vegetation_area_m2) + " m²\n年度情境估值 " + number(data.carbon_sink_kg_co2e_per_year) + " kg CO₂e/年";
   card.bar.replaceChildren();
   card.classes.replaceChildren();
   for (const cls of data.class_stats) {
@@ -141,7 +158,7 @@ function renderResult(model, data) {
     segment.title = cls.label + " " + percent(cls.pct);
     card.bar.append(segment);
     const line = document.createElement("div");
-    line.textContent = cls.label + " · " + percent(cls.pct);
+    line.textContent = cls.label + " · " + number(cls.pixels) + " px · " + number(cls.area_m2) + " m² · " + percent(cls.pct);
     card.classes.append(line);
   }
   card.view.disabled = false;
@@ -169,12 +186,20 @@ async function focusModel() {
   const revision = ++focusId;
   const id = focusedModel;
   const model = models.find(m => m.id === id);
+  if (!model) {
+    region.reset();
+    $("focusedName").textContent = "目前沒有可分析的模型";
+    $("focusedVersion").textContent = "";
+    $("focusModelHint").textContent = "請確認模型權重後重新整理。";
+    $("resultImg").removeAttribute("src");
+    return;
+  }
   $("focusedName").textContent = model.name;
   $("focusModelSelect").value = id;
   for (const [key, card] of cards) card.card.classList.toggle("active-detail", key === id);
   region.reset();
   const data = results.get(id);
-  $("focusModelHint").textContent = data ? "顯示此模型的分析與量測結果" : "此模型尚未完成分析，請先執行四模型分析。";
+  $("focusModelHint").textContent = data ? "顯示此模型的分析與量測結果" : "此模型尚未完成分析，請先執行模型分析。";
   $("focusedVersion").textContent = data ? data.version_label : "所選階段尚未完成此影像分析";
   updateImages();
   $("dynamicClasses").replaceChildren();
@@ -255,10 +280,10 @@ async function load(file) {
     resultCache.clear();
     buildCards();
     await focusModel();
-    $("mode").value = "等待四模型分析";
-    feedback("影像已載入，填入 GSD 後即可一次執行四模型分析。");
+    $("mode").value = "等待模型分析";
+    feedback("影像已載入，填入 GSD 後即可執行可用模型分析。");
   } catch (error) {feedback(error.message,true);}
-  finally {loading = false; $("analyze").disabled = !currentFile;}
+  finally {loading = false; $("analyze").disabled = !currentFile || !activeModels().length;}
 }
 
 $("drop").onclick = () => {if (!busy && !loading) $("file").click();};
@@ -283,9 +308,11 @@ $("coeffPreset").onchange = () => {
 
 async function runModels(requestedModels) {
   if (!currentFile || busy || loading) return;
+  requestedModels = requestedModels.filter(model => availableVersions.get(model.id)?.length);
+  if (!requestedModels.length) return;
   const gsd = Number($("gsd").value), coefficient = Number($("coeff").value);
   if (!Number.isFinite(gsd) || gsd<=0 || $("coeff").value==="" || !Number.isFinite(coefficient) || coefficient<0) {
-    feedback("請輸入大於零的 GSD，以及非負的年度碳匯係數。",true); return;
+    feedback("請輸入大於零的 GSD，以及非負的假設情境係數。",true); return;
   }
   const key = gsd + "/" + coefficient;
   if (analysisKey !== key) {results.clear(); buildCards(); await focusModel();}
@@ -317,6 +344,8 @@ async function runModels(requestedModels) {
         fd.append("version",selectedVersion);
         fd.append("gsd",String(gsd));
         fd.append("carbon_coefficient",String(coefficient));
+        const preset = $("coeffPreset").value;
+        fd.append("scenario_id", ({'0.40':'grass_cover','0.35':'cropland','0.235':'orchard_cover'})[preset] || 'custom');
         try {
           const response = await fetch("/api/analyze", {method:"POST", body:fd});
           const data = await response.json();
@@ -334,16 +363,17 @@ async function runModels(requestedModels) {
       }
       $("progressFill").style.width = ((index+1)*100/requestedModels.length) + "%";
     }
-    $("mode").value = results.size + " / 4 個模型完成";
+    $("mode").value = results.size + " / " + activeModels().length + " 個模型完成";
     feedback(failures ? "已保留完成的結果，可重試失敗模型。" : "所選模型分析完成。點選結果可在上方主視覺查看與框選量測。", failures>0);
   } finally {
     busy = false;
     for (const id of ["analyze","reset","file","gsd","coeffPreset","coeff"]) $(id).disabled = false;
     for (const card of cards.values()) {card.stageSelect.disabled = false; card.runVersion.disabled = false;}
+    $("analyze").disabled = !currentFile || !activeModels().length;
     $("progress").classList.add("hidden");
   }
 }
-$("analyze").onclick = () => runModels(models);
+$("analyze").onclick = () => runModels(activeModels());
 
 $("reset").onclick = () => {
   if (busy) return;
@@ -360,7 +390,7 @@ $("reset").onclick = () => {
   $("empty").classList.remove("hidden");
   $("uploadLabel").textContent = "拖曳影像，或點擊選擇";
   $("meta").textContent = "FILE / NO IMAGE SELECTED";
-  $("mode").value = "等待四模型分析";
+  $("mode").value = "等待模型分析";
   $("analyze").disabled = true;
   $("compareRange").value = 50;
   updateSlider();
@@ -377,8 +407,11 @@ focusModel();
     const response = await fetch("/api/model-versions");
     if (!response.ok) throw new Error("訓練階段選單讀取失敗，請重新整理。");
     const data = await response.json();
-    for (const model of models) availableVersions.set(model.id, data.versions.filter(row => row.model === model.id));
+    for (const model of models) availableVersions.set(model.id, data.versions.filter(row => row.model === model.id && row.enabled));
     buildCards();
-    for (const model of models) if (results.has(model.id)) renderResult(model, results.get(model.id));
+    await focusModel();
+    if (!activeModels().length) feedback("目前沒有可分析的模型，請確認權重檔後重新整理。", true);
+    for (const model of activeModels()) if (results.has(model.id)) renderResult(model, results.get(model.id));
   } catch (error) {feedback(error.message,true);}
 })();
+

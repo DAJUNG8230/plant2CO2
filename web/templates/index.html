@@ -150,7 +150,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
     <div class="project-intro"><p class="project-eyebrow">plant2CO₂ · 植被提取技術與影像來源分析，建立碳匯系統</p><h1 id="hero-title">從空拍影像辨識植被，<br>看見地表覆蓋與碳匯潛力。</h1><p>我們以 DeepLabV3+、PSPNet、SegFormer 與 U-Net 分析同一張 RGB 影像，呈現不同模型的辨識差異，再將植被像素換算為面積與年度碳匯情境估算。</p><p>透過版本時間軸，還能觀察各次訓練與實驗分支的辨識成果，了解模型如何演進。</p><div class="project-actions"><a class="home-primary" href="#workspace">開始影像分析 →</a><a class="home-secondary" href="/training-comparison">查看訓練歷程 →</a></div></div>
     <figure class="project-image"><img src="{{ url_for('static',filename='project-aerial.png') }}" alt="空拍影像中的植被與裸地，呈現本專題的地表辨識情境"><figcaption>從影像中的植被分布，進一步計算覆蓋比例與面積。</figcaption></figure>
   </div>
-  <div class="project-process" aria-label="專題分析流程"><div><h2>辨識地表</h2><p>上傳影像，由模型分類每個像素，顯示原圖、遮罩與半透明疊圖。</p></div><div><h2>比較成果</h2><p>對照四模型或不同訓練版本，查看同一影像的辨識差異與各類覆蓋比例。</p></div><div><h2>換算與解讀</h2><p>輸入 GSD 與年度係數，查看全圖或框選區域的植被面積與年碳匯估算。</p></div></div>
+  <div class="project-process" aria-label="專題分析流程"><div><h2>辨識地表</h2><p>上傳影像，由模型分類每個像素，顯示原圖、遮罩與半透明疊圖。</p></div><div><h2>比較成果</h2><p>對照四模型或不同訓練版本，查看同一影像的辨識差異與各類覆蓋比例。</p></div><div><h2>換算與解讀</h2><p>輸入 GSD 與年度係數，查看全圖或框選區域的植被面積與年度情境估值。</p></div></div>
   <div class="project-navigation"><h2>從你想了解的部分開始</h2><div class="project-destinations">
     <a href="#workspace"><h3>影像分析與選區量測</h3><p>上傳圖片、執行分析，查看全圖結果，或框選局部區域計算植被面積與碳匯。</p><span>進入分析 →</span></a>
     <a href="#model-comparison"><h3>四模型辨識對照</h3><p>檢視同一張影像的四模型結果，切換模型版本，放大查看辨識差異。</p><span>查看模型對照 →</span></a>
@@ -179,8 +179,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
       </div>
       <div class="fields">
         <div class="field"><label for="gsd"><span class="term-help" tabindex="0" aria-label="GSD，說明"><span class="term-name">GSD ⓘ</span><span class="term-tooltip" role="tooltip"><strong>GSD</strong><span>地面取樣距離。20 cm/px 表示一個像素的邊長代表地面 20 公分。</span></span></span> <small>CM / PX</small></label><input id="gsd" type="number" min="0.1" step="0.1" placeholder="依影像資料填寫"></div>
-        <div class="field"><label for="coeffPreset">係數情境 <small>SCENARIO</small></label><select id="coeffPreset"><option value="0.40">草生栽培 · 0.40</option><option value="0.35">耕作田區 · 0.35</option><option value="0.235">果園草生 · 0.235</option><option value="custom">自訂係數</option></select></div>
-        <div class="field wide"><label for="coeff"><span class="term-help" tabindex="0" aria-label="年度碳匯係數，說明"><span class="term-name">年度碳匯係數 ⓘ</span><span class="term-tooltip" role="tooltip"><strong>年度碳匯係數</strong><span>每平方公尺植被一年估計吸收的公斤二氧化碳當量。</span></span></span> <small>KG CO₂E / M² / YEAR</small></label><input id="coeff" type="number" min="0" step="0.001" value="0.40" readonly></div>
+        <div class="field"><label for="coeffPreset">假設管理情境 <small>SCENARIO</small></label><select id="coeffPreset"><option value="0.40">草生栽培（假設） · 0.40</option><option value="0.35">耕作田區（假設） · 0.35</option><option value="0.235">果園草生（假設） · 0.235</option><option value="custom">自訂係數</option></select></div>
+        <div class="field wide"><label for="coeff"><span class="term-help" tabindex="0" aria-label="假設情境係數，說明"><span class="term-name">假設情境係數 ⓘ</span><span class="term-tooltip" role="tooltip"><strong>假設情境係數</strong><span>土地管理情境的假設係數，非各類植被的實測固碳能力。</span></span></span> <small>KG CO₂E / M² / YEAR</small></label><input id="coeff" type="number" min="0" step="0.001" value="0.40" readonly></div>
         <div class="field wide"><label for="mode">分析狀態 <small>PIPELINE STATUS</small></label><input id="mode" value="等待分析" disabled></div>
       </div>
       <div class="actions"><button class="btn primary" id="analyze" disabled><span>執行四模型分析</span><span aria-hidden="true">↗</span></button><button class="btn secondary" id="reset">清除</button></div>
@@ -215,7 +215,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
   <div class="metrics">
     <div class="metric"><span>Vegetation coverage / 植被覆蓋率</span><strong id="vegRate">—</strong><small>VEGETATION CLASSES OF CURRENT MODEL</small></div>
     <div class="metric"><span>Vegetation area / 植被面積</span><strong id="vegArea">—</strong><small>DERIVED FROM USER-SUPPLIED GSD</small></div>
-    <div class="metric"><span>Estimated sink / 預估年碳匯</span><strong id="carbon">—</strong><small>SCENARIO · KG CO₂E / YEAR</small></div>
+    <div class="metric"><span>Estimated sink / 年度情境估值</span><strong id="carbon">—</strong><small>SCENARIO · KG CO₂E / YEAR</small></div>
     <div class="metric"><span>Inference / 推論時間</span><strong id="time">—</strong><small>SECONDS</small></div>
   </div>
 </section>
@@ -240,7 +240,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
 
 <section id="model-comparison" class="model-comparison" aria-labelledby="comparisonTitle">
   <div class="section-meta"><h2 id="comparisonTitle">四模型辨識對照</h2><span>同一影像 · 各階段結果</span></div>
-  <p class="comparison-help">各模型預設使用「★ 最佳模型」。更換訓練階段後，按「分析此階段」即可更新該模型；也可一次執行四模型。各階段的資料與標註規則可能不同；待補設定的版本會標示於選單。</p>
+  <p class="comparison-help">各模型預設使用「★ 最佳模型」。更換訓練階段後，按「分析此階段」即可更新該模型；也可一次執行四模型。各階段的資料與標註規則可能不同；選單僅列出目前已提供權重及設定的可分析版本。</p>
   <div id="fourModelGrid" class="four-model-grid" aria-label="四模型分析結果"></div>
 <nav class="feature-next" aria-label="繼續探索"><a href="#workspace">回到影像與選區量測 →</a><a href="/training-comparison">繼續觀察各版本訓練成果 →</a></nav>
 </section>
@@ -249,11 +249,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
   <div class="methods-title"><h2 id="methodology-heading">計算方式與結果解讀</h2><p>模型先辨識植被像素，再以影像尺度換算面積，最後套用年度係數估算碳匯。以下參數與分類定義會直接影響結果。</p></div>
   <div class="formula-pair">
     <article class="method-card"><h3>植被面積</h3><div class="formula-block">植被像素數 × (GSD ÷ 100)²</div><p>結果單位為 <strong>m²</strong>。GSD 以 cm/px 輸入，代表影像每個像素對應的地面邊長。</p><p class="method-example">例如 10,000 個植被像素、GSD 20 cm/px，植被面積為 400 m²。</p></article>
-    <article class="method-card"><h3>預估年碳匯</h3><div class="formula-block">植被面積 × 年度碳匯係數</div><p>結果單位為 <strong>kg CO₂e／年</strong>。係數以 kg CO₂e／m²／年輸入。</p><p class="method-example">例如植被面積 400 m²、係數 0.40，預估年碳匯為 160 kg CO₂e／年。</p></article>
+    <article class="method-card"><h3>年度情境估值</h3><div class="formula-block">植被面積 × 假設情境係數</div><p>結果單位為 <strong>kg CO₂e／年</strong>。係數以 kg CO₂e／m²／年輸入。</p><p class="method-example">例如植被面積 400 m²、係數 0.40，年度情境估值為 160 kg CO₂e／年。</p></article>
   </div>
   <article class="method-card parameters-card"><h3>參數怎麼填</h3><div class="parameter-layout">
     <div><h4>GSD 與框選量測</h4><p>請依上傳影像的實際地面取樣距離填寫 GSD。影像若已縮放，需換算為目前像素尺寸對應的值。</p><p>全圖結果計算整張影像的植被；框選結果只計算選框內的植被像素，兩者使用相同的 GSD 與年度係數。</p></div>
-    <div><h4>網站提供的係數情境</h4><table class="method-table"><thead><tr><th scope="col">情境</th><th scope="col">年度係數</th></tr></thead><tbody><tr><td>草生栽培</td><td>0.40</td></tr><tr><td>耕作田區</td><td>0.35</td></tr><tr><td>果園草生</td><td>0.235</td></tr></tbody></table><p class="method-caption">單位皆為 kg CO₂e／m²／年。這些值為網站既有情境設定，實際使用須核對研究條件與係數來源，亦可自訂。</p></div>
+    <div><h4>網站提供的係數情境</h4><table class="method-table"><thead><tr><th scope="col">情境</th><th scope="col">年度係數</th></tr></thead><tbody><tr><td>草生栽培</td><td>0.40</td></tr><tr><td>耕作田區</td><td>0.35</td></tr><tr><td>果園草生</td><td>0.235</td></tr></tbody></table><p class="method-caption">單位皆為 kg CO₂e／m²／年。來源為官方土壤碳匯管理文章；取區間中點僅為試算假設。由使用者手動選擇，並非模型自動判定管理方式。統一套用於四類植被投影面積，不能代表各類植物具有相同實際固碳能力。</p></div>
   </div></article>
   <article class="method-card"><h3>哪些類別計入植被</h3><p>分類名稱與植被範圍依所選權重而定。訓練比較頁會顯示各版本的原生類別與覆蓋比例。</p><div class="schema-table-wrap"><table class="method-table schema-table"><thead><tr><th scope="col">模型分類設定</th><th scope="col">計入面積與碳匯的類別</th></tr></thead><tbody><tr><td>FLAIR 六類</td><td>草本、灌木、喬木、栽培植被</td></tr><tr><td>PSPNet 七類</td><td>草本、灌木、針葉樹、闊葉樹、栽培植被</td></tr><tr><td>AA 手寫 U-Net 六類</td><td>森林、草地</td></tr><tr><td>SemanticDrone U-Net 四類</td><td>喬木／樹木、草地／低矮植被；枯樹獨立顯示</td></tr></tbody></table></div><p class="method-caption">不同類別定義、資料來源與訓練分支會影響結果；比較時請同時查看模型版本與分類說明。</p></article>
   <article class="method-card evidence-card"><h3>驗證紀錄與參考資料</h3><p>目前權重與驗證指標可在分析結果的推論資訊查看；各版本提供的原始訓練紀錄可由訓練階段比較頁下載。</p>
@@ -268,7 +268,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.d
         <a href="https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/4_Volume4/V4_06_Ch6_Grassland.pdf" target="_blank" rel="noopener noreferrer">IPCC 2006 · Grassland ↗</a>
       </div></div>
   </article>
-  <div class="notice"><strong>估算範圍</strong><p>本系統以植被面積乘年度係數進行情境估算。正式碳匯量化須依適用方法學考慮碳庫變化、採樣、土地管理與時間範圍。</p></div>
+  <div class="notice"><strong>估算範圍</strong><p>本系統以植被面積乘年度係數進行情境估算。此為假設情境估值，非實測碳匯量或可認證碳權。土壤管理文獻的土地面積與影像植被投影面積並不等同；法國 FLAIR 亦不能直接代表臺灣管理效益。正式量化須考慮碳庫變化、採樣、土地管理與時間範圍。</p></div>
 <nav class="feature-next" aria-label="繼續探索"><a href="#workspace">帶著參數開始分析 →</a><a href="#overview">回到專題首頁 →</a></nav>
 </section>
 </main>
