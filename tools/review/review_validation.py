@@ -188,6 +188,10 @@ def main():
                        net_vegetation_bias_pixels=pred_veg_total-gt_veg_total,
                        net_vegetation_relative_bias=(pred_veg_total-gt_veg_total)/gt_veg_total if gt_veg_total else None,
                        **{'coverage_'+key+'_pp': value for key, value in error_summary([r['coverage_error_pp'] for r in rows]).items()})
+        # Summing per-image percentage-point errors is not a dataset coverage
+        # bias. Keep that diagnostic explicitly named and pool pixel counts.
+        summary['coverage_sum_image_errors_pp'] = summary.pop('coverage_total_bias_pp')
+        summary['coverage_total_bias_pp'] = 100 * summary['net_vegetation_bias_pixels'] / summary['valid_pixels'] if summary['valid_pixels'] else None
         summaries.append(summary)
         for k in range(6):
             per_class.append(dict(model=name, class_id=k, class_name=NAMES[k], gt_pixels=int(cm[k].sum()),
