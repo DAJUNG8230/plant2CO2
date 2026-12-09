@@ -122,7 +122,7 @@ write('SLIDE_DATA_V2.md',f'''# 正式簡報資料 V2
 3. 類別辨識：class_iou_heatmap.png、confusion_matrix.png；本輪重計分，DeepLab v4灌木IoU為真實結果，不能用圖遮去以改變解讀。
 4. GT驗證：representative_gt_comparison.png與representative_case_metrics.csv；原圖→GT→四模型，依GT類別多樣性選例。全體比較用gt_carbon_summary.csv與area_error_boxplot.png。
 5. 係數：carbon_coefficient_sources.md與carbon_coefficient_audit.csv；區間來源是土壤管理，不是各植物固碳。
-6. 方法限制：面積=A×像素尺度；情境S=A_veg×假設r。若估土壤固碳，改以已確認管理地塊面積與場址參數，不直接拿樹冠投影代替土地管理面積。
+6. 方法限制：面積=N_veg×GSD²；情境S=A_veg×假設r。若估土壤固碳，改以已確認管理地塊面積與場址參數，不直接拿樹冠投影代替土地管理面積。
 7. CPU效率：inference_benchmark.csv只能附「首輪CPU實測」及環境；GPU未測，不能宣稱加速倍數。
 
 圖中面積與年度情境值須附：GSD=0.20m/px來源文件前提，r=0.400假設kg CO2e/m²/年，非實測碳匯、未地理去重。四張GT植被為零時相對誤差NA，絕對誤差保留。
